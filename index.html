@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MHE Fleet Command Centre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#10141B; --bg-2:#151A22; --panel:#1A2028; --panel-2:#1F2732; --panel-hover:#232C38;
+  --border:#2A3340; --border-soft:#232B36;
+  --text:#E9EDF3; --text-dim:#9AA6B4; --text-faint:#6B7686;
+  --amber:#F5A623; --amber-dim:#7A5514;
+  --teal:#34D8C6; --teal-dim:#164A45;
+  --red:#FF5C6C; --red-dim:#5A1E24;
+  --green:#4ADE80; --green-dim:#1C4430;
+  --blue:#5B9BFF; --blue-dim:#1D3358;
+  --purple:#B892FF; --purple-dim:#332056;
+  --radius:10px;
+  --shadow: 0 8px 24px rgba(0,0,0,.35);
+  --map-glow: rgba(28,37,49,.55);
+  --font-display:'Space Grotesk',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  color-scheme: dark;
+}
+[data-theme="light"]{
+  --bg:#F3F5F8; --bg-2:#EBEEF3; --panel:#FFFFFF; --panel-2:#F6F8FA; --panel-hover:#EEF1F5;
+  --border:#DFE4EA; --border-soft:#E7EAEF;
+  --text:#1B2330; --text-dim:#5B6676; --text-faint:#8B95A5;
+  --amber-dim:#FCE9C6; --teal-dim:#D6F5F1; --red-dim:#FBDEE0; --green-dim:#DAF6E6; --blue-dim:#DCE8FF; --purple-dim:#EAE0FF;
+  --shadow: 0 8px 24px rgba(20,30,50,.08);
+  --map-glow: rgba(150,165,190,.28);
+  color-scheme: light;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);
+  -webkit-font-smoothing:antialiased; transition:background .2s ease,color .2s ease;}
+::selection{background:var(--amber);color:#1a1206;}
+button{font-family:inherit;}
+select, option{background-color:var(--panel);color:var(--text);}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+.shell{display:grid;grid-template-columns:236px 1fr;min-height:100vh;}
+.sidebar{background:var(--bg-2);border-right:1px solid var(--border-soft);
+  display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:40;}
+.brand{display:flex;align-items:center;gap:10px;padding:16px 18px 8px;}
+.brand-mark{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--amber),#c97f13);
+  display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 10px rgba(245,166,35,.25);}
+.brand-mark svg{width:18px;height:18px;}
+.brand-text{line-height:1.15;}
+.brand-text b{font-family:var(--font-display);font-size:14.5px;letter-spacing:.2px;}
+.brand-text span{display:block;font-size:10px;color:var(--text-faint);letter-spacing:.4px;margin-top:1px;}
+.plant-chip{margin:6px 18px 12px;display:flex;align-items:center;gap:7px;background:var(--panel);
+  border:1px solid var(--border);border-radius:8px;padding:7px 9px;font-size:11px;color:var(--text-dim);}
+.plant-chip svg{width:13px;height:13px;color:var(--amber);flex:none;}
+.plant-chip b{color:var(--text);font-weight:700;}
+.nav{padding:6px 10px;overflow-y:auto;flex:1;}
+.nav-group-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--text-faint);
+  margin:16px 10px 6px;font-weight:600;}
+.nav-item{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:8px;cursor:pointer;
+  font-size:13.5px;color:var(--text-dim);margin-bottom:2px;border:1px solid transparent;position:relative;}
+.nav-item:hover{background:var(--panel-hover);color:var(--text);}
+.nav-item.active{background:var(--panel);color:var(--text);border-color:var(--border);font-weight:600;}
+.nav-item.active::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--amber);}
+.nav-item svg{width:16px;height:16px;flex:none;opacity:.85;}
+.nav-item .badge{margin-left:auto;}
+.sidebar-foot{padding:12px 14px;border-top:1px solid var(--border-soft);}
+.role-pill{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--border);
+  border-radius:8px;padding:7px 9px;font-size:11.5px;color:var(--text-dim);}
+.role-pill select{background:transparent;border:none;color:var(--text);font-size:11.5px;font-weight:600;
+  outline:none;width:100%;font-family:inherit;}
+
+.main{min-width:0;display:flex;flex-direction:column;}
+.topbar{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--border-soft);
+  display:flex;align-items:center;gap:14px;padding:12px 22px;backdrop-filter:blur(6px);}
+.hamb{display:none;background:none;border:1px solid var(--border);color:var(--text);border-radius:8px;
+  width:34px;height:34px;align-items:center;justify-content:center;cursor:pointer;}
+.page-title-block h1{font-family:var(--font-display);font-size:19px;margin:0;letter-spacing:.2px;}
+.page-title-block p{margin:1px 0 0;font-size:12px;color:var(--text-faint);}
+.spacer{flex:1;}
+.search{display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--border);
+  border-radius:8px;padding:7px 10px;width:240px;}
+.search svg{width:14px;height:14px;color:var(--text-faint);flex:none;}
+.search input{background:none;border:none;outline:none;color:var(--text);font-size:12.5px;width:100%;font-family:inherit;}
+.icon-btn{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:var(--panel);
+  color:var(--text-dim);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;flex:none;}
+.icon-btn:hover{color:var(--text);background:var(--panel-hover);}
+.icon-btn svg{width:16px;height:16px;}
+.dot-flag{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red);
+  border:2px solid var(--bg);}
+.live-chip{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--green);font-family:var(--font-mono);
+  border:1px solid var(--green-dim);background:var(--green-dim);padding:5px 10px;border-radius:20px;font-weight:600;white-space:nowrap;}
+.live-chip .pulse{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.6s infinite;}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.6);}70%{box-shadow:0 0 0 6px rgba(74,222,128,0);}100%{box-shadow:0 0 0 0 rgba(74,222,128,0);}}
+
+.dropdown{position:absolute;top:44px;right:0;width:310px;background:var(--panel);border:1px solid var(--border);
+  border-radius:10px;box-shadow:var(--shadow);z-index:50;display:none;overflow:hidden;}
+.dropdown.open{display:block;}
+.dropdown-head{padding:10px 14px;border-bottom:1px solid var(--border-soft);font-size:12.5px;font-weight:700;
+  display:flex;justify-content:space-between;align-items:center;}
+.dropdown-head span{color:var(--text-faint);font-weight:500;font-size:11px;cursor:pointer;}
+.dropdown-list{max-height:290px;overflow-y:auto;}
+.dropdown-item{padding:10px 14px;border-bottom:1px solid var(--border-soft);font-size:12px;display:flex;gap:9px;}
+.dropdown-item:last-child{border-bottom:none;}
+.sev-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex:none;}
+.dropdown-item b{display:block;font-size:12.2px;margin-bottom:2px;}
+.dropdown-item span{color:var(--text-faint);font-size:11px;}
+
+.filterbar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 22px;border-bottom:1px solid var(--border-soft);
+  background:var(--bg-2);align-items:center;}
+.fselect{background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:8px;
+  padding:7px 10px;font-size:12px;font-family:inherit;outline:none;cursor:pointer;}
+.fselect:hover{border-color:var(--amber-dim);}
+.filterbar .go-btn{margin-left:auto;background:var(--amber);color:#241804;border:none;border-radius:8px;
+  padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;}
+.filterbar .go-btn:hover{filter:brightness(1.06);}
+.filterbar .reset-btn{background:none;border:1px solid var(--border);color:var(--text-dim);border-radius:8px;
+  padding:8px 12px;font-size:12px;cursor:pointer;}
+.filter-count{font-size:11px;color:var(--text-faint);font-family:var(--font-mono);}
+
+.content{padding:20px 22px 60px;max-width:1500px;}
+.view{display:none;animation:fade .25s ease;}
+.view.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+.grid{display:grid;gap:14px;}
+.kpi-row{grid-template-columns:repeat(6,1fr);}
+.kpi-row-5{grid-template-columns:repeat(5,1fr);}
+.g2{grid-template-columns:1.4fr 1fr;}
+.g3{grid-template-columns:1fr 1fr 1fr;}
+.g2b{grid-template-columns:1fr 1fr;}
+.gTrack{grid-template-columns:1.6fr 1fr;}
+.mt{margin-top:14px;}
+
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px 16px 14px;}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap;}
+.card-head h3{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--text-dim);font-weight:700;}
+.card-head .link{font-size:11px;color:var(--amber);cursor:pointer;font-weight:600;}
+
+.kpi{cursor:default;}
+.kpi .k-label{font-size:11px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.5px;font-weight:600;}
+.kpi .k-value{font-family:var(--font-display);font-size:26px;margin:6px 0 4px;font-weight:700;}
+.kpi .k-sub{font-size:11px;color:var(--text-faint);display:flex;align-items:center;gap:4px;}
+.kpi .k-sub.up{color:var(--green);}
+.kpi .k-sub.down{color:var(--red);}
+
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;}
+.badge.amber{background:var(--amber-dim);color:var(--amber);}
+.badge.teal{background:var(--teal-dim);color:var(--teal);}
+.badge.red{background:var(--red-dim);color:var(--red);}
+.badge.green{background:var(--green-dim);color:var(--green);}
+.badge.blue{background:var(--blue-dim);color:var(--blue);}
+.badge.purple{background:var(--purple-dim);color:var(--purple);}
+
+table{width:100%;border-collapse:collapse;font-size:12.3px;}
+th{text-align:left;font-size:10.3px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-faint);
+  padding:8px 9px;border-bottom:1px solid var(--border);font-weight:700;cursor:pointer;user-select:none;white-space:nowrap;}
+th:hover{color:var(--text);}
+td{padding:8px 9px;border-bottom:1px solid var(--border-soft);color:var(--text-dim);white-space:nowrap;}
+tr:last-child td{border-bottom:none;}
+tr.row-click{cursor:pointer;}
+tr.row-click:hover td{background:var(--panel-hover);color:var(--text);}
+td.mono, .mono{font-family:var(--font-mono);}
+td strong{color:var(--text);}
+.table-scroll{overflow-x:auto;}
+.empty-row{padding:26px 10px;text-align:center;color:var(--text-faint);font-size:12.5px;}
+
+.score-bar{width:64px;height:6px;background:var(--border-soft);border-radius:4px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:8px;}
+.score-bar > i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--teal),var(--green));}
+.fuel-bar{width:56px;height:6px;background:var(--border-soft);border-radius:4px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:6px;}
+.fuel-bar > i{display:block;height:100%;border-radius:4px;}
+
+.yard-wrap{position:relative;border-radius:8px;overflow:hidden;background:
+  radial-gradient(circle at 20% 20%, var(--map-glow) 0, transparent 55%), var(--bg-2);border:1px solid var(--border-soft);}
+.yard-wrap svg{display:block;width:100%;height:auto;}
+.legend-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--text-dim);}
+.legend-row span{display:inline-flex;align-items:center;gap:6px;}
+.legend-row i{width:9px;height:9px;border-radius:50%;display:inline-block;}
+.legend-row i.sq{border-radius:2px;}
+
+.pill-select{display:flex;gap:6px;flex-wrap:wrap;}
+.pill{border:1px solid var(--border);background:var(--panel-2);color:var(--text-dim);border-radius:20px;
+  padding:5px 12px;font-size:11.5px;cursor:pointer;font-weight:600;}
+.pill.active{background:var(--amber);color:#241804;border-color:var(--amber);}
+
+.stat-mini{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border-soft);}
+.stat-mini:last-child{border-bottom:none;}
+.stat-mini .lbl{font-size:12px;color:var(--text-dim);}
+.stat-mini .val{font-family:var(--font-mono);font-weight:700;font-size:14px;}
+
+.alert-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border-soft);}
+.alert-row:last-child{border-bottom:none;}
+.alert-row .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none;}
+.alert-row b{font-size:12.5px;display:block;}
+.alert-row span{font-size:11px;color:var(--text-faint);}
+
+.cl-item{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:12.5px;color:var(--text-dim);}
+.cl-item input{accent-color:var(--amber);width:15px;height:15px;cursor:pointer;}
+.cl-item.checked{color:var(--text-faint);text-decoration:line-through;}
+
+.progress-summary{display:flex;align-items:center;gap:14px;}
+.ring{position:relative;width:74px;height:74px;flex:none;}
+.ring svg{transform:rotate(-90deg);}
+.ring .txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-weight:700;font-size:14px;}
+
+.chart-box{position:relative;height:230px;}
+.chart-box.sm{height:170px;}
+.chart-box.lg{height:300px;}
+
+.heatmap-grid{display:grid;grid-template-columns:130px repeat(3,1fr);gap:4px;}
+.hm-col-head{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-faint);text-align:center;padding:4px 0 8px;font-weight:700;}
+.hm-row-head{font-size:11.5px;color:var(--text-dim);display:flex;align-items:center;padding:0 8px;font-weight:600;}
+.hm-cell{border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-weight:700;font-size:13px;min-height:40px;cursor:pointer;transition:transform .12s ease;}
+.hm-cell:hover{transform:scale(1.06);}
+.hm-cell small{font-family:var(--font-body);font-weight:600;font-size:8.5px;opacity:.85;letter-spacing:.2px;}
+
+.flow-steps{display:flex;gap:0;}
+.flow-step{flex:1;text-align:center;position:relative;padding:0 4px;}
+.flow-step:not(:last-child)::after{content:"";position:absolute;top:17px;right:-4px;width:100%;height:1px;
+  background:var(--border);z-index:0;}
+.flow-num{width:34px;height:34px;border-radius:50%;background:var(--panel-2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-family:var(--font-mono);
+  font-size:12px;font-weight:700;position:relative;z-index:1;color:var(--amber);}
+.flow-step p{font-size:11px;color:var(--text-dim);margin:0;line-height:1.4;}
+
+.note-callout{background:var(--panel-2);border:1px dashed var(--border);border-radius:8px;padding:12px 14px;
+  font-size:12.5px;color:var(--text-dim);line-height:1.55;}
+
+.eq-list{max-height:400px;overflow-y:auto;}
+.eq-row{display:flex;align-items:center;gap:10px;padding:9px 6px;border-radius:8px;cursor:pointer;border:1px solid transparent;}
+.eq-row:hover{background:var(--panel-hover);}
+.eq-row.selected{background:var(--panel-2);border-color:var(--border);}
+.eq-row .st-dot{width:9px;height:9px;border-radius:50%;flex:none;}
+.eq-row .meta b{display:block;font-size:12.5px;}
+.eq-row .meta span{font-size:10.5px;color:var(--text-faint);}
+.eq-row .right{margin-left:auto;text-align:right;}
+.eq-row .right span{display:block;font-size:10px;color:var(--text-faint);}
+
+.modal-bg{position:fixed;inset:0;background:rgba(4,6,10,.55);backdrop-filter:blur(2px);z-index:100;
+  display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-bg.open{display:flex;}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:12px;width:540px;max-width:100%;
+  box-shadow:var(--shadow);max-height:86vh;overflow-y:auto;}
+.modal-head{padding:16px 18px;border-bottom:1px solid var(--border-soft);display:flex;justify-content:space-between;align-items:center;}
+.modal-head h3{margin:0;font-family:var(--font-display);font-size:16px;}
+.modal-close{cursor:pointer;color:var(--text-faint);background:none;border:none;font-size:18px;}
+.modal-body{padding:16px 18px;}
+
+.toast{position:fixed;bottom:22px;right:22px;background:var(--panel);border:1px solid var(--border);
+  border-left:3px solid var(--red);border-radius:8px;padding:12px 16px;box-shadow:var(--shadow);z-index:200;
+  font-size:12.5px;max-width:300px;transform:translateY(20px);opacity:0;transition:all .35s ease;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast b{display:block;margin-bottom:3px;font-size:12.5px;}
+
+footer.foot{padding:20px 22px 40px;color:var(--text-faint);font-size:11px;border-top:1px solid var(--border-soft);
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+
+@media(max-width:980px){
+  .shell{grid-template-columns:1fr;}
+  .sidebar{position:fixed;left:-260px;width:236px;transition:left .2s ease;box-shadow:var(--shadow);z-index:60;}
+  .sidebar.open{left:0;}
+  .hamb{display:flex;}
+  .kpi-row,.kpi-row-5{grid-template-columns:repeat(2,1fr);}
+  .g2,.g3,.g2b,.gTrack{grid-template-columns:1fr;}
+  .search{display:none;}
+}
+
+#printReport{display:none;}
+.pr-head{margin-bottom:18px;}
+.pr-head h1{font-family:var(--font-display);font-size:20px;margin:0 0 4px;}
+.pr-head p{font-size:12px;color:var(--text-dim);margin:0;}
+.pr-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0;}
+.pr-kpi{border:1px solid var(--border);border-radius:8px;padding:10px;}
+.pr-kpi span{display:block;font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.4px;}
+.pr-kpi b{font-family:var(--font-mono);font-size:17px;}
+.pr-section-title{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--text-faint);
+  font-weight:700;margin:20px 0 8px;border-bottom:1px solid var(--border);padding-bottom:5px;}
+@media print{
+  body *{visibility:hidden;}
+  #printReport, #printReport *{visibility:visible;}
+  #printReport{display:block;position:absolute;top:0;left:0;width:100%;padding:24px;color:#111;background:#fff;}
+  #printReport table{color:#111;}
+  #printReport td, #printReport th{border-color:#ccc;color:#111;}
+  #printReport .pr-kpi{border-color:#999;}
+  #printReport .pr-kpi b{color:#111;}
+}
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M3 17h3v-6l3-4h6l3 4h3v6" stroke="#1a1206" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="18.5" r="1.6" fill="#1a1206"/><circle cx="17.5" cy="18.5" r="1.6" fill="#1a1206"/></svg></div>
+      <div class="brand-text"><b>MHE TRACKING</b><span>Fleet Command Centre</span></div>
+    </div>
+    <div class="plant-chip" style="flex-direction:column;align-items:stretch;gap:5px;">
+      <div style="display:flex;align-items:center;gap:7px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none;"><path d="M12 21s7-6.3 7-11.5A7 7 0 0 0 5 9.5C5 14.7 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/></svg>
+        <select id="plantSelect" style="background:none;border:none;color:var(--text);font-size:11.5px;font-weight:700;outline:none;width:100%;font-family:inherit;cursor:pointer;"></select>
+      </div>
+      <div id="plantMeta" style="color:var(--text-faint);font-size:10.5px;padding-left:20px;"></div>
+    </div>
+    <nav class="nav" id="navList">
+      <div class="nav-group-label">Dashboards</div>
+      <div class="nav-item active" data-view="cockpit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Plant Cockpit
+      </div>
+      <div class="nav-item" data-view="tracking">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-6.3 7-11.5A7 7 0 0 0 5 9.5C5 14.7 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/></svg>
+        Live Tracking &amp; Geofencing
+      </div>
+      <div class="nav-item" data-view="safety">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3.5v5.5c0 5-3.4 8.4-8 9.9-4.6-1.5-8-4.9-8-9.9V6.5L12 3z"/><path d="M9.5 12l2 2 3.5-3.5"/></svg>
+        Safety &amp; Compliance <span class="badge red" id="navSafetyBadge">3</span>
+      </div>
+      <div class="nav-item" data-view="utilisation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20V10M9 20V4M15 20v-7M21 20V8"/></svg>
+        Utilisation &amp; Productivity
+      </div>
+      <div class="nav-item" data-view="fuelcost">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 11h8M16 8l2.5 2.5c.5.5.5 1 .5 1.5V17a1.5 1.5 0 0 1-3 0"/></svg>
+        Fuel, Cost &amp; Maintenance
+      </div>
+      <div class="nav-item" data-view="crossplant">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l2.6 6.6L21 9l-5 4.4L17.4 20 12 16.4 6.6 20 8 13.4 3 9l6.4-.4L12 2z"/></svg>
+        Cross-Plant Comparison
+      </div>
+      <div class="nav-group-label">Delivery</div>
+      <div class="nav-item" data-view="reports">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></svg>
+        Reports &amp; MIS
+      </div>
+      <div class="nav-item" data-view="admin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.2"/><path d="M4.5 20c1.4-3.6 4.4-5.5 7.5-5.5s6.1 1.9 7.5 5.5"/></svg>
+        Roles &amp; Access
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="role-pill">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.2"/><path d="M4.5 20c1.4-3.6 4.4-5.5 7.5-5.5s6.1 1.9 7.5 5.5"/></svg>
+        <select id="roleSelect">
+          <option value="head">Plant Head view</option>
+          <option value="fleet">Fleet Manager view</option>
+          <option value="safety">Safety Officer view</option>
+        </select>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="hamb" id="hambBtn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="page-title-block">
+        <h1 id="pageTitle">Plant Cockpit</h1>
+        <p id="pageSub">Plant fleet · live status, cost and compliance in one screen</p>
+      </div>
+      <div class="spacer"></div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="globalSearch" placeholder="Search asset ID or driver…" />
+      </div>
+      <div class="live-chip"><span class="pulse"></span> LIVE</div>
+      <div style="position:relative;">
+        <button class="icon-btn" id="notifBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          <span class="dot-flag" id="notifDotFlag"></span>
+        </button>
+        <div class="dropdown" id="notifDrop">
+          <div class="dropdown-head">Live Alerts <span onclick="clearAlerts()">Clear all</span></div>
+          <div class="dropdown-list" id="notifList"></div>
+        </div>
+      </div>
+      <button class="icon-btn" id="themeBtn" title="Toggle theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>
+      </button>
+    </div>
+
+    <div class="filterbar">
+      <select class="fselect" id="fType"><option value="all">Equipment Type: All</option></select>
+      <select class="fselect" id="fOwn"><option value="all">Ownership: All</option><option value="Owned">Owned only</option><option value="Hired">Hired only</option></select>
+      <select class="fselect" id="fShift"><option value="all">Shift: All</option><option value="A">Shift A (06:00–14:00)</option><option value="B">Shift B (14:00–22:00)</option><option value="C">Shift C (22:00–06:00)</option></select>
+      <select class="fselect" id="fStatus"><option value="all">Status: All</option><option value="Running">Running</option><option value="Idle">Idle</option><option value="Breakdown">Breakdown</option><option value="Maintenance">Maintenance</option><option value="Offline">Offline</option></select>
+      <select class="fselect" id="fDate"><option value="today">Date: Today</option><option value="7d">Last 7 days</option><option value="month" selected>Current Month</option><option value="qtr">Last Quarter</option></select>
+      <span class="filter-count" id="filterCount">24 of 24 assets</span>
+      <button class="reset-btn" id="resetFilters">Reset</button>
+      <button class="go-btn" id="applyFilters">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 4h16M7 12h10M10 20h4"/></svg>
+        Apply
+      </button>
+    </div>
+
+    <div class="content" id="content">
+
+      <!-- ================= COCKPIT ================= -->
+      <section class="view active" id="view-cockpit">
+        <div class="grid kpi-row">
+          <div class="card kpi"><div class="k-label">Utilisation</div><div class="k-value" id="k-util">–</div><div class="k-sub" id="k-util-sub">of filtered fleet</div></div>
+          <div class="card kpi"><div class="k-label">Availability</div><div class="k-value" id="k-avail">–</div><div class="k-sub" id="k-avail-sub">Ready for deployment</div></div>
+          <div class="card kpi"><div class="k-label">Running Now</div><div class="k-value" id="k-running">–</div><div class="k-sub" id="k-running-sub">of filtered fleet</div></div>
+          <div class="card kpi"><div class="k-label">Breakdowns</div><div class="k-value" id="k-bd">–</div><div class="k-sub" id="k-bd-sub">Active right now</div></div>
+          <div class="card kpi"><div class="k-label">Fuel/Energy Cons.</div><div class="k-value" id="k-fuel">–</div><div class="k-sub">Diesel + CNG, today</div></div>
+          <div class="card kpi"><div class="k-label">Geofence Violations</div><div class="k-value" id="k-viol">–</div><div class="k-sub">Active breaches</div></div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <div class="card-head"><h3>Live Yard Map</h3><span class="badge teal" id="cockpitZoneBadge">7 zones</span></div>
+            <div class="yard-wrap" id="yardMapMini"></div>
+            <div class="legend-row">
+              <span><i style="background:var(--green)"></i>Running</span>
+              <span><i style="background:var(--text-faint)"></i>Idle</span>
+              <span><i style="background:var(--red)"></i>Breakdown / violation</span>
+              <span><i style="background:var(--amber)"></i>Maintenance</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Fleet Status</h3></div>
+            <div class="chart-box sm"><canvas id="chartMheStatus"></canvas></div>
+            <div class="mt" style="margin-top:10px;" id="statusStatList"></div>
+          </div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <div class="card-head"><h3>Utilisation by Equipment Type</h3><span class="link" onclick="goView('utilisation')">Open full view →</span></div>
+            <div class="chart-box"><canvas id="chartUtilType"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Live Alerts</h3><span class="link" onclick="goView('safety')">View all →</span></div>
+            <div id="alertListCockpit"></div>
+          </div>
+        </div>
+
+        <div class="grid g3 mt">
+          <div class="card"><div class="card-head"><h3>Fleet Cost Today</h3></div><div class="k-value" id="k-costtoday">–</div><div class="k-sub">Filtered fleet, running hours × rate</div></div>
+          <div class="card"><div class="card-head"><h3>Owned Assets</h3></div><div class="k-value" id="k-owned">–</div><div class="k-sub">of filtered fleet</div></div>
+          <div class="card"><div class="card-head"><h3>Hired Assets</h3></div><div class="k-value" id="k-hired">–</div><div class="k-sub">of filtered fleet</div></div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-head"><h3>Equipment Scorecard — Top / Bottom Performers</h3><span class="link" onclick="exportCSV(getFiltered(),currentPlant().code.toLowerCase()+'_fleet_scorecard')">Export CSV</span></div>
+          <div class="table-scroll" id="scorecardTable"></div>
+        </div>
+      </section>
+
+      <!-- ================= LIVE TRACKING ================= -->
+      <section class="view" id="view-tracking">
+        <div class="grid gTrack">
+          <div class="card">
+            <div class="card-head"><h3>Live GPS Yard Map — Geofenced Zones</h3><span class="badge red" id="breachBadge">0 active breach</span></div>
+            <div class="yard-wrap" id="yardMapFull"></div>
+            <div class="legend-row">
+              <span><i style="background:var(--green)"></i>Running</span>
+              <span><i style="background:var(--text-faint)"></i>Idle</span>
+              <span><i style="background:var(--red)"></i>Breakdown</span>
+              <span><i style="background:var(--amber)"></i>Maintenance</span>
+              <span><i class="sq" style="background:var(--red);opacity:.35"></i>Restricted zone</span>
+              <span><i class="sq" style="background:var(--amber);opacity:.35"></i>Fuel yard (caution)</span>
+            </div>
+            <div class="pill-select mt" id="zoneFilterPills"></div>
+          </div>
+          <div>
+            <div class="card">
+              <div class="card-head"><h3>Equipment on Yard</h3><span class="filter-count" id="trackListCount"></span></div>
+              <div class="eq-list" id="eqList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <div class="card-head"><h3>Selected Equipment</h3></div>
+            <div id="selectedEquipBox"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Trip Summary — Selected Asset</h3></div>
+            <div id="tripSummaryBox"></div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-head"><h3>Route Replay / Movement Intensity (by hour)</h3><span id="routeReplayLabel" class="filter-count"></span></div>
+          <div class="chart-box"><canvas id="chartRouteReplay"></canvas></div>
+        </div>
+      </section>
+
+      <!-- ================= SAFETY & COMPLIANCE ================= -->
+      <section class="view" id="view-safety">
+        <div class="grid kpi-row-5">
+          <div class="card kpi"><div class="k-label">Speed Violations</div><div class="k-value" id="s-speed" style="color:var(--red)">–</div><div class="k-sub">Current month</div></div>
+          <div class="card kpi"><div class="k-label">Geofence Breaches</div><div class="k-value" id="s-geo" style="color:var(--amber)">–</div><div class="k-sub">Current month</div></div>
+          <div class="card kpi"><div class="k-label">Driver Fatigue</div><div class="k-value" style="color:var(--red)">02</div><div class="k-sub">Current month</div></div>
+          <div class="card kpi"><div class="k-label">Harsh Braking</div><div class="k-value" style="color:var(--amber)">05</div><div class="k-sub">Current month</div></div>
+          <div class="card kpi"><div class="k-label">Maint. Overdue</div><div class="k-value" id="s-maint">–</div><div class="k-sub">Current month</div></div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-head"><h3>Safety Heatmap — Zone × Shift</h3><span class="filter-count">click a cell to filter tracking by zone</span></div>
+          <div id="safetyHeat"></div>
+          <div class="legend-row mt" style="margin-top:12px;">
+            <span><i class="sq" style="background:#16a34a"></i>Low (0–19)</span>
+            <span><i class="sq" style="background:#84cc16"></i>Guarded (20–39)</span>
+            <span><i class="sq" style="background:#eab308"></i>Elevated (40–59)</span>
+            <span><i class="sq" style="background:#f97316"></i>High (60–79)</span>
+            <span><i class="sq" style="background:#dc2626"></i>Critical (80–100)</span>
+          </div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <div class="card-head"><h3>Compliance Calendar</h3></div>
+            <div class="table-scroll">
+              <table id="complianceTable"></table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Heatmap Insights</h3></div>
+            <div id="heatInsights"></div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-head"><h3>Exception Workflow</h3></div>
+          <div class="flow-steps">
+            <div class="flow-step"><div class="flow-num">1</div><p><strong>Event Captured</strong><br>GPS / Camera / Manual</p></div>
+            <div class="flow-step"><div class="flow-num">2</div><p><strong>Auto Alert</strong><br>Email / Mobile push</p></div>
+            <div class="flow-step"><div class="flow-num">3</div><p><strong>Supervisor Action</strong><br>Acknowledge / Assign</p></div>
+            <div class="flow-step"><div class="flow-num">4</div><p><strong>Closure</strong><br>Reason + evidence log</p></div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-head"><h3>Full Alert Log (filtered fleet)</h3><span class="link" onclick="exportCSV(getVisibleAlertLog(),currentPlant().code.toLowerCase()+'_alert_log')">Export CSV</span></div>
+          <div class="table-scroll" id="alertLogTable"></div>
+        </div>
+      </section>
+
+      <!-- ================= UTILISATION ================= -->
+      <section class="view" id="view-utilisation">
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-head"><h3>Utilisation by Equipment Type (%)</h3></div>
+            <div class="chart-box lg"><canvas id="chartUtilFull"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Utilisation by Shift (%)</h3></div>
+            <div class="chart-box lg"><canvas id="chartUtilShift"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <div class="card-head"><h3>Running / Idle / Breakdown / Maintenance Mix</h3></div>
+            <div class="chart-box"><canvas id="chartMix"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Top / Bottom Equipment (engine-hours utilisation)</h3></div>
+            <div id="topBottomList"></div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-head"><h3>Idle Time Leaders</h3><span class="filter-count">Idle hrs today, filtered fleet</span></div>
+          <div id="idleLeaders"></div>
+        </div>
+      </section>
+
+      <!-- ================= FUEL, COST & MAINTENANCE ================= -->
+      <section class="view" id="view-fuelcost">
+        <div class="grid kpi-row-5">
+          <div class="card kpi"><div class="k-label">Fleet Cost Today</div><div class="k-value" id="f-total">–</div><div class="k-sub">Filtered fleet</div></div>
+          <div class="card kpi"><div class="k-label">Avg. Cost / Hour</div><div class="k-value" id="f-cph">–</div><div class="k-sub">Filtered fleet</div></div>
+          <div class="card kpi"><div class="k-label">Fuel Cost Today</div><div class="k-value" id="f-fuelcost">–</div><div class="k-sub">Diesel + CNG only</div></div>
+          <div class="card kpi"><div class="k-label">Hiring Cost Today</div><div class="k-value" id="f-hire" style="color:var(--amber)">–</div><div class="k-sub down">Hired assets only</div></div>
+          <div class="card kpi"><div class="k-label">Unplanned BD</div><div class="k-value" id="f-bd" style="color:var(--red)">–</div><div class="k-sub">Current month</div></div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <div class="card-head"><h3>Fuel / Energy Efficiency by Type</h3></div>
+            <div class="chart-box"><canvas id="chartFuelEff"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Owned vs Hired — Cost Share</h3></div>
+            <div class="chart-box"><canvas id="chartOwnedHired"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <div class="card-head"><h3>Breakdown &amp; Maintenance</h3></div>
+            <div class="stat-mini"><span class="lbl">Planned</span><span class="val" style="color:var(--teal)">7</span></div>
+            <div class="stat-mini"><span class="lbl">Unplanned</span><span class="val" style="color:var(--red)" id="f-bd2">–</span></div>
+            <div class="stat-mini"><span class="lbl">MTBF</span><span class="val">380 hrs</span></div>
+            <div class="stat-mini"><span class="lbl">MTTR</span><span class="val">12 hrs</span></div>
+            <div class="stat-mini"><span class="lbl">Due for Service (≤100 hrs)</span><span class="val" style="color:var(--amber)" id="f-duesoon">–</span></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Assets Due for Service</h3></div>
+            <div class="table-scroll" id="serviceDueTable"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= CROSS-PLANT COMPARISON ================= -->
+      <section class="view" id="view-crossplant">
+        <div class="grid g3">
+          <div class="card kpi"><div class="card-head"><h3>Group Fleet</h3></div><div class="k-value" id="cp-total">–</div><div class="k-sub">Across all 6 plants</div></div>
+          <div class="card kpi"><div class="card-head"><h3>Group Utilisation</h3></div><div class="k-value" id="cp-util">–</div><div class="k-sub">Fleet-weighted average</div></div>
+          <div class="card kpi"><div class="card-head"><h3>Group Cost Today</h3></div><div class="k-value" id="cp-cost">–</div><div class="k-sub">All plants combined</div></div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <div class="card-head"><h3>Benchmarking Scorecard — All Plants</h3><span class="link" onclick="exportCSV(getCrossPlantRows(),'group_benchmark_scorecard')">Export CSV</span></div>
+            <div class="table-scroll" id="crossPlantTable"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Utilisation, Availability &amp; Safety by Plant</h3></div>
+            <div class="chart-box lg"><canvas id="chartCrossPlant"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <div class="card-head"><h3>Fleet Cost by Plant</h3></div>
+            <div class="chart-box"><canvas id="chartCrossCost"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Plant Comparison — Radar</h3></div>
+            <div class="chart-box"><canvas id="chartCrossRadar"></canvas></div>
+          </div>
+        </div>
+        <p style="font-size:11px;color:var(--text-faint);margin-top:10px;">Click any row in the scorecard to switch the whole dashboard to that plant.</p>
+      </section>
+
+      <!-- ================= REPORTS & MIS ================= -->
+      <section class="view" id="view-reports">
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-head"><h3>Generate MIS Report</h3></div>
+            <div class="pill-select" id="reportPeriodPills">
+              <div class="pill active" data-period="daily">Daily</div>
+              <div class="pill" data-period="weekly">Weekly</div>
+              <div class="pill" data-period="monthly">Monthly</div>
+            </div>
+            <div class="note-callout mt" style="margin-top:10px;" id="reportScheduleNote"></div>
+            <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+              <button class="go-btn" onclick="printReport()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/></svg>
+                Print / Save as PDF
+              </button>
+              <button class="reset-btn" onclick="exportCSV(getFiltered(),currentPlant().code.toLowerCase()+'_mis_report')">Export CSV</button>
+            </div>
+            <p style="font-size:11px;color:var(--text-faint);margin:10px 0 0;">Report reflects the equipment filters currently applied (top of page) — <span id="reportFilterSummary"></span>.</p>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Report Recipients</h3><span class="badge teal">Extra feature</span></div>
+            <div id="recipientList"></div>
+          </div>
+        </div>
+
+        <div class="card mt" id="reportPreviewCard">
+          <div class="card-head"><h3>Report Preview</h3><span class="filter-count" id="reportMeta"></span></div>
+          <div id="reportPreviewBody"></div>
+        </div>
+      </section>
+
+      <!-- ================= ROLES & ACCESS ================= -->
+      <section class="view" id="view-admin">
+        <div class="card">
+          <div class="card-head"><h3>Role-Based Access Matrix</h3><span class="badge teal">Extra feature</span></div>
+          <div class="table-scroll">
+            <table><thead><tr><th>Module</th><th>Plant Head</th><th>Fleet Manager</th><th>Safety Officer</th></tr></thead><tbody id="accessMatrix"></tbody></table>
+          </div>
+        </div>
+        <div class="card mt">
+          <div class="card-head"><h3>Manual Entry Audit Trail</h3><span class="badge teal">Extra feature</span></div>
+          <div class="table-scroll">
+            <table><thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Record</th></tr></thead><tbody id="auditTrail"></tbody></table>
+          </div>
+        </div>
+        <div class="card mt">
+          <div class="card-head"><h3>Export Full Fleet Report</h3></div>
+          <button class="go-btn" style="width:100%;justify-content:center;" onclick="downloadReport()">Download fleet master data (.csv)</button>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="foot">
+      <span id="footerPlantLabel">Anjar Plant — MHE Tracking Management Dashboard · interactive vendor demo, sample data only</span>
+      <span id="clock" class="mono"></span>
+    </footer>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modalTitle">Detail</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><b id="toastTitle">Alert</b><span id="toastBody"></span></div>
+
+<div id="printReport"></div>
+
+<script>
+/* ===================== THEME ===================== */
+document.getElementById('themeBtn').addEventListener('click', ()=>{
+  const cur = document.body.getAttribute('data-theme');
+  const next = cur==='dark'?'light':'dark';
+  document.body.setAttribute('data-theme', next);
+  document.documentElement.style.colorScheme = next;
+  renderAll();
+});
+document.documentElement.style.colorScheme = document.body.getAttribute('data-theme') || 'dark';
+
+/* ===================== NAV ===================== */
+function getTitles(){
+  const p = currentPlant();
+  return {
+    cockpit:['Plant Cockpit', p.name+' fleet · live status, cost and compliance in one screen'],
+    tracking:['Live Tracking & Geofencing','Real-time equipment location, geofence status and route replay for the '+p.name+' yard'],
+    safety:['Safety, Compliance & Exception Monitoring','Overspeeding, geofence violations, fatigue alerts, maintenance overdue and regulatory expiry'],
+    utilisation:['Utilisation & Productivity','Equipment-level utilisation, idle time analysis and shift-wise productivity'],
+    fuelcost:['Fuel, Cost & Maintenance','Cost per hour, fuel/energy efficiency, owned vs hired comparison and breakdown trends'],
+    crossplant:['Cross-Plant Comparison','Benchmarking utilisation, availability, safety and cost across all Anjar-group plants'],
+    reports:['Reports & MIS','Generate and export daily, weekly and monthly fleet reports for '+p.name],
+    admin:['Roles & Access','Role-based visibility and manual-entry audit trail']
+  };
+}
+function goView(name){
+  const titles = getTitles();
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.view===name));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.getElementById('pageTitle').textContent = titles[name][0];
+  document.getElementById('pageSub').textContent = titles[name][1];
+  document.getElementById('sidebar').classList.remove('open');
+  window.scrollTo({top:0,behavior:'smooth'});
+  // Charts built while their page was hidden (display:none) render at zero size and never
+  // recalculate on their own — force every chart to resize now that its canvas is visible.
+  requestAnimationFrame(()=>{
+    Object.values(charts).forEach(c=>{ if(c && typeof c.resize==='function') c.resize(); });
+  });
+}
+document.querySelectorAll('.nav-item').forEach(item=>item.addEventListener('click', ()=>goView(item.dataset.view)));
+document.getElementById('hambBtn').addEventListener('click', ()=>document.getElementById('sidebar').classList.toggle('open'));
+
+/* ===================== ZONES (geofence polygons, shared viewBox 0 0 600 320) ===================== */
+const zones = [
+  {name:'Loading Bay',    kind:'operational', poly:[[20,20],[230,20],[230,150],[20,150]]},
+  {name:'Warehouse A',    kind:'operational', poly:[[250,20],[430,20],[430,120],[250,120]]},
+  {name:'Warehouse B',    kind:'operational', poly:[[450,20],[580,20],[580,150],[450,150]]},
+  {name:'Restricted Zone',kind:'restricted',  poly:[[250,130],[430,130],[430,230],[250,230]]},
+  {name:'Fuel Yard',      kind:'caution',     poly:[[20,160],[230,160],[230,235],[20,235]]},
+  {name:'Maintenance Bay',kind:'neutral',     poly:[[450,160],[580,160],[580,235],[450,235]]},
+  {name:'Gate / Exit',    kind:'gate',        poly:[[20,245],[580,245],[580,300],[20,300]]},
+];
+const zoneColor = k => k==='restricted'?cssVar('--red') : k==='caution'?cssVar('--amber') : k==='gate'?cssVar('--text-faint') : k==='neutral'?cssVar('--purple') : cssVar('--teal');
+function pointInPoly(pt, poly){
+  let x=pt[0], y=pt[1], inside=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const xi=poly[i][0], yi=poly[i][1], xj=poly[j][0], yj=poly[j][1];
+    const intersect = ((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi)+xi);
+    if(intersect) inside = !inside;
+  }
+  return inside;
+}
+function zoneAt(pt){ return zones.find(z=>pointInPoly(pt,z.poly)) || null; }
+
+/* ===================== PLANTS ===================== */
+const plantList = [
+  {id:'anjar',    name:'Anjar Plant',    location:'Kutch, Gujarat',       code:'ANJ', util:89, avail:95, safety:92, cost:88, score:91},
+  {id:'bhopal',   name:'Bhopal Plant',   location:'Madhya Pradesh',       code:'BPL', util:84, avail:94, safety:89, cost:90, score:89},
+  {id:'mandya',   name:'Mandya Plant',   location:'Karnataka',            code:'MND', util:76, avail:92, safety:87, cost:84, score:85},
+  {id:'jhagadia', name:'Jhagadia Plant', location:'Bharuch, Gujarat',     code:'JHG', util:91, avail:93, safety:90, cost:86, score:90},
+  {id:'lr',       name:'LR Plant',       location:'Himachal Pradesh',     code:'LR',  util:85, avail:91, safety:88, cost:87, score:88},
+  {id:'ksa',      name:'KSA Plant',      location:'Jubail, Saudi Arabia', code:'KSA', util:87, avail:90, safety:85, cost:82, score:86},
+];
+let currentPlantId = 'anjar';
+function currentPlant(){ return plantList.find(p=>p.id===currentPlantId); }
+
+/* ===================== EQUIPMENT MASTER DATA ===================== */
+const drivers = ['Ramesh Patel','Suresh Yadav','Vijay Solanki','Kiran Rathod','Manoj Chauhan','Deepak Verma','Ashok Bhatt','Ganesh Naik','Prakash Joshi','Nilesh Desai','Rakesh Thakor','Bhavesh Patel','Jignesh Modi','Sanjay Rana','Mahesh Chaudhary','Yogesh Vasava','Hitesh Patel','Vikram Solanki','Naresh Gohil','Arjun Meena','Dilip Prajapati','Sunil Barot','Chetan Vaghela','Amit Solanki'];
+const typeSpecs = {
+  'Forklift (Diesel)': {fuel:'Diesel', rate:380, homeZones:['Loading Bay','Warehouse A']},
+  'Forklift (Electric)': {fuel:'Electric', rate:210, homeZones:['Warehouse A','Warehouse B']},
+  'Reach Truck': {fuel:'Electric', rate:340, homeZones:['Warehouse A','Warehouse B']},
+  'Hydra Crane': {fuel:'Diesel', rate:650, homeZones:['Loading Bay']},
+  'Tow Tractor': {fuel:'CNG', rate:300, homeZones:['Gate / Exit','Loading Bay']},
+  'Pallet Truck': {fuel:'Electric', rate:150, homeZones:['Warehouse A','Warehouse B']},
+};
+const rawEq = [
+  ['FL-D-101','Forklift (Diesel)','Owned','A','Running','Loading Bay'],
+  ['FL-D-102','Forklift (Diesel)','Owned','A','Running','Loading Bay'],
+  ['FL-D-103','Forklift (Diesel)','Hired','B','Idle','Warehouse A'],
+  ['FL-D-104','Forklift (Diesel)','Owned','B','Running','Loading Bay'],
+  ['FL-D-105','Forklift (Diesel)','Hired','C','Breakdown','Loading Bay'],
+  ['FL-D-106','Forklift (Diesel)','Owned','A','Running','Warehouse A'],
+  ['FL-E-201','Forklift (Electric)','Owned','A','Running','Warehouse A'],
+  ['FL-E-202','Forklift (Electric)','Owned','B','Running','Warehouse B'],
+  ['FL-E-203','Forklift (Electric)','Hired','C','Idle','Warehouse A'],
+  ['FL-E-204','Forklift (Electric)','Owned','A','Maintenance','Warehouse B'],
+  ['FL-E-205','Forklift (Electric)','Owned','B','Running','Warehouse A'],
+  ['RT-301','Reach Truck','Owned','A','Running','Warehouse A'],
+  ['RT-302','Reach Truck','Owned','B','Running','Warehouse B'],
+  ['RT-303','Reach Truck','Hired','A','Running','Warehouse B'],
+  ['RT-304','Reach Truck','Owned','C','Offline','Warehouse A'],
+  ['HYD-401','Hydra Crane','Owned','A','Running','Loading Bay'],
+  ['HYD-402','Hydra Crane','Hired','B','Breakdown','Loading Bay'],
+  ['HYD-403','Hydra Crane','Owned','A','Running','Loading Bay'],
+  ['TT-501','Tow Tractor','Owned','A','Running','Gate / Exit'],
+  ['TT-502','Tow Tractor','Hired','B','Maintenance','Gate / Exit'],
+  ['TT-503','Tow Tractor','Owned','C','Running','Loading Bay'],
+  ['PT-601','Pallet Truck','Owned','A','Running','Warehouse A'],
+  ['PT-602','Pallet Truck','Owned','B','Idle','Warehouse B'],
+  ['PT-603','Pallet Truck','Hired','A','Maintenance','Warehouse B'],
+];
+function seededRand(seed){ let x = Math.sin(seed*999)*10000; return x-Math.floor(x); }
+// Build a status distribution sized to hit this plant's real utilisation/availability targets
+// (from the BRD benchmarking figures), rather than reusing one fixed multiset for every plant —
+// so aggregate KPIs (running count, breakdowns, availability, fuel burn) genuinely differ by plant.
+function buildStatusPool(plant, total){
+  const run = Math.max(1, Math.min(total, Math.round(total*plant.util/100)));
+  const down = Math.max(0, Math.min(total-run, Math.round(total*(100-plant.avail)/100)));
+  const breakdown = Math.max(0, Math.round(down*0.6));
+  const offline = Math.max(0, down-breakdown);
+  let maintenance = Math.max(0, Math.min(total-run-breakdown-offline, Math.round(total*0.10)));
+  let idle = total - run - breakdown - offline - maintenance;
+  if(idle<0){ maintenance = Math.max(0, maintenance+idle); idle = total-run-breakdown-offline-maintenance; }
+  const pool = [];
+  for(let i=0;i<run;i++) pool.push('Running');
+  for(let i=0;i<idle;i++) pool.push('Idle');
+  for(let i=0;i<breakdown;i++) pool.push('Breakdown');
+  for(let i=0;i<maintenance;i++) pool.push('Maintenance');
+  for(let i=0;i<offline;i++) pool.push('Offline');
+  while(pool.length<total) pool.push('Idle');
+  while(pool.length>total) pool.pop();
+  return pool;
+}
+// Each plant reuses the same asset IDs/types/zones (so map paths & breach demo keep working for
+// every plant) but gets its own status mix sized from its real KPI targets, numeric readings and
+// asset codes — so the six plants look like six independently-operating fleets, not one dataset repeated.
+function buildEquipment(plant, plantIdx){
+  const total = rawEq.length;
+  const pool = buildStatusPool(plant, total);
+  // deterministic pseudo-shuffle of which asset gets which pool status, seeded per plant
+  const order = rawEq.map((r,idx)=>idx).sort((a,b)=> seededRand(a+plantIdx*211) - seededRand(b+plantIdx*211));
+  const statusByIdx = {};
+  order.forEach((idx,i)=>{ statusByIdx[idx] = pool[i]; });
+  return rawEq.map((r,idx)=>{
+    const [id,type,ownership,shift,,homeZone] = r;
+    const status = statusByIdx[idx];
+    const spec = typeSpecs[type];
+    const pSeed = plantIdx*97;
+    const hoursRun = Math.round(800 + seededRand(idx+1+pSeed)*8600);
+    const nextServiceIn = Math.round(20 + seededRand(idx+7+pSeed)*480);
+    const svcDay = Math.round(2 + seededRand(idx+13+pSeed)*55);
+    const d = new Date(); d.setDate(d.getDate()-svcDay);
+    const lastService = d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    const fuelLevel = Math.round(15+seededRand(idx+21+pSeed)*80);
+    const speed = status==='Running' ? Math.round(6+seededRand(idx+31+pSeed)*30) : 0;
+    return {
+      id, type, ownership, shift, status, homeZone,
+      driver: drivers[(idx+plantIdx*3) % drivers.length],
+      fuelType: spec.fuel, rate: spec.rate, fuelLevel, hoursRun, nextServiceIn, lastService, lastServiceDate:d, speed,
+      authorizedZones: spec.homeZones,
+      asset: 'MHE/'+plant.code+'/'+(2021+((idx+plantIdx)%4))+'/'+String(140+idx),
+      trips: 6+((idx+plantIdx)%9), distanceKm: +(3+((idx+plantIdx)%7)*1.9).toFixed(1), idleHrs: +(0.4+((idx+plantIdx)%5)*0.6).toFixed(1),
+    };
+  });
+}
+const equipmentByPlant = {};
+plantList.forEach((p,idx)=>{ equipmentByPlant[p.id] = buildEquipment(p, idx); });
+let equipment = equipmentByPlant[currentPlantId];
+
+/* ===================== MOVEMENT PATHS ===================== */
+// A subset of equipment gets an animated path; HYD-402 & FL-D-105 deliberately clip Restricted Zone to demo breach detection.
+const pathsById = {
+  'FL-D-101':[[60,70],[200,70],[200,130],[60,130]],
+  'FL-D-104':[[80,100],[210,60],[210,120],[80,140]],
+  'HYD-401':[[60,50],[190,50],[190,100],[60,100]],
+  'HYD-403':[[280,60],[380,60],[380,150],[280,150],[280,60]], // stays inside Warehouse A near restricted border, authorized
+  'FL-E-201':[[270,50],[410,50],[410,100],[270,100]],
+  'FL-E-202':[[470,40],[560,40],[560,120],[470,120]],
+  'RT-301':[[270,70],[400,90],[400,40],[270,60]],
+  'RT-302':[[470,60],[550,90],[500,110],[470,60]],
+  'RT-303':[[470,90],[560,130],[520,140],[470,90]],
+  'TT-501':[[60,255],[300,270],[560,255],[300,280],[60,255]],
+  'TT-503':[[80,60],[220,90],[80,120],[80,60]],
+  'PT-601':[[270,80],[350,60],[350,105],[270,80]],
+  'FL-D-105':[[150,90],[320,90],[320,180],[150,180]], // Loading Bay -> crosses into Restricted Zone: unauthorized breach demo
+  'FL-D-102':[[90,40],[210,40],[210,90],[90,90]],
+};
+let violationState = {}; // id -> bool (currently inside restricted & unauthorized)
+
+/* ===================== FILTER STATE ===================== */
+let filters = {type:'all', own:'all', shift:'all', status:'all', date:'month', zone:'all'};
+function getFiltered(){
+  return equipment.filter(e=>{
+    if(filters.type!=='all' && e.type!==filters.type) return false;
+    if(filters.own!=='all' && e.ownership!==filters.own) return false;
+    if(filters.shift!=='all' && e.shift!==filters.shift) return false;
+    if(filters.status!=='all' && e.status!==filters.status) return false;
+    if(filters.zone!=='all' && e.homeZone!==filters.zone) return false;
+    return true;
+  });
+}
+let selectedId = 'FL-D-105';
+
+/* ===================== FILTER BAR SETUP ===================== */
+const fType = document.getElementById('fType');
+[...new Set(equipment.map(e=>e.type))].forEach(t=>{ const o=document.createElement('option'); o.value=t; o.textContent=t; fType.appendChild(o); });
+function readFilters(){
+  filters.type = fType.value; filters.own = document.getElementById('fOwn').value;
+  filters.shift = document.getElementById('fShift').value; filters.status = document.getElementById('fStatus').value;
+  filters.date = document.getElementById('fDate').value;
+}
+['fType','fOwn','fShift','fStatus','fDate'].forEach(id=>{
+  document.getElementById(id).addEventListener('change', ()=>{ readFilters(); renderAll(); });
+});
+document.getElementById('applyFilters').addEventListener('click', ()=>{
+  readFilters();
+  const n = getFiltered().length;
+  showToast('Filters applied', n+' of '+equipment.length+' assets match · '+[fType.value,filters.own,filters.shift,filters.status,filters.date].join(' · '));
+  renderAll();
+});
+document.getElementById('resetFilters').addEventListener('click', ()=>{
+  fType.value='all'; document.getElementById('fOwn').value='all'; document.getElementById('fShift').value='all';
+  document.getElementById('fStatus').value='all'; document.getElementById('fDate').value='month';
+  filters = {type:'all', own:'all', shift:'all', status:'all', date:'month', zone:'all'};
+  showToast('Filters reset', 'Showing all '+equipment.length+' assets');
+  renderAll();
+});
+
+/* ===================== HELPERS ===================== */
+function cssVar(name){return getComputedStyle(document.body).getPropertyValue(name).trim();}
+function statusColor(s){ return s==='Running'?cssVar('--green'): s==='Idle'?cssVar('--text-faint'): s==='Breakdown'?cssVar('--red'): s==='Maintenance'?cssVar('--amber'): '#4b5568'; }
+function inr(n){ return '₹'+n.toLocaleString('en-IN',{maximumFractionDigits:0}); }
+function dateMultiplier(){ return {today:0.35, '7d':1, month:4.2, qtr:12}[filters.date] || 1; }
+
+/* ===================== ALERT LOG (generated per plant, some tied to live breach state) ===================== */
+function buildAlertLog(plantIdx){
+  const rot = plantIdx*3;
+  const templates = [
+    {sev:'amber', title:'Route deviation: TT-501', detail:'Gate / Exit lane · off mapped route by 220m', time:'54 min ago', eq:'TT-501'},
+    {sev:'red', title:'Breakdown > 14 hrs: HYD-402', detail:'Loading Bay · crane offline since yesterday 19:40', time:'1 hr ago', eq:'HYD-402'},
+    {sev:'teal', title:'Maintenance due: TT-502', detail:'Service window closes in 2 days', time:'3 hrs ago', eq:'TT-502'},
+    {sev:'amber', title:'Idle overrun: RT-304', detail:'Warehouse A · idle beyond 2 hr threshold', time:'2 hrs ago', eq:'RT-304'},
+  ];
+  // rotate which two alerts apply per plant, so each plant's log looks distinct
+  return [templates[rot%templates.length], templates[(rot+1)%templates.length], templates[(rot+2)%templates.length]];
+}
+const alertLogByPlant = {};
+plantList.forEach((p,idx)=>{ alertLogByPlant[p.id] = buildAlertLog(idx); });
+let alertLog = alertLogByPlant[currentPlantId];
+function getVisibleAlertLog(){
+  const ids = new Set(getFiltered().map(e=>e.id));
+  return alertLog.filter(a=> !a.eq || ids.has(a.eq));
+}
+function clearAlerts(){ alertLog = []; renderAlerts(); showToast('Alerts cleared','Notification list emptied'); }
+
+/* ===================== CHARTS ===================== */
+Chart.defaults.font.family = "'Inter',sans-serif";
+Chart.defaults.font.size = 11;
+let charts = {};
+function baseGrid(){return {color:cssVar('--border-soft')};}
+function baseTicks(){return {color:cssVar('--text-faint')};}
+function destroyCharts(){ Object.values(charts).forEach(c=>c&&c.destroy()); charts={}; }
+
+function groupBy(list, key){
+  const map = {};
+  list.forEach(e=>{ (map[e[key]] = map[e[key]]||[]).push(e); });
+  return map;
+}
+function utilPct(list){
+  if(!list.length) return 0;
+  const running = list.filter(e=>e.status==='Running').length;
+  return Math.round(running/list.length*100);
+}
+
+function buildCharts(){
+  destroyCharts();
+  const filtered = getFiltered();
+  const byType = groupBy(filtered.length?filtered:equipment,'type');
+  const typeLabels = Object.keys(byType);
+  const typeUtil = typeLabels.map(t=>utilPct(byType[t]));
+
+  charts.mheStatus = new Chart(document.getElementById('chartMheStatus'), {
+    type:'doughnut',
+    data:{labels:['Running','Idle','Breakdown','Maintenance','Offline'],
+      datasets:[{data: statusCounts(filtered), backgroundColor:[cssVar('--green'),cssVar('--text-faint'),cssVar('--red'),cssVar('--amber'),'#4b5568'], borderWidth:0}]},
+    options:{plugins:{legend:{display:false}}, cutout:'68%', maintainAspectRatio:false}
+  });
+
+  charts.utilType = new Chart(document.getElementById('chartUtilType'), {
+    type:'bar',
+    data:{labels:typeLabels, datasets:[{label:'Utilisation %', data:typeUtil, backgroundColor:cssVar('--amber'), borderRadius:5, maxBarThickness:34}]},
+    options:{maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,max:100,grid:baseGrid(),ticks:baseTicks()}, x:{grid:{display:false},ticks:{...baseTicks(), autoSkip:false, maxRotation:20}}}}
+  });
+
+  charts.utilFull = new Chart(document.getElementById('chartUtilFull'), {
+    type:'bar',
+    data:{labels:typeLabels, datasets:[{label:'Utilisation %', data:typeUtil, backgroundColor:cssVar('--teal'), borderRadius:5, maxBarThickness:40}]},
+    options:{maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,max:100,grid:baseGrid(),ticks:baseTicks()}, x:{grid:{display:false},ticks:{...baseTicks(), autoSkip:false, maxRotation:20}}}}
+  });
+
+  const byShift = groupBy(filtered.length?filtered:equipment,'shift');
+  const shiftLabels = ['A','B','C'].filter(s=>byShift[s]);
+  charts.utilShift = new Chart(document.getElementById('chartUtilShift'), {
+    type:'bar',
+    data:{labels:shiftLabels.map(s=>'Shift '+s), datasets:[{label:'Utilisation %', data:shiftLabels.map(s=>utilPct(byShift[s])), backgroundColor:cssVar('--blue'), borderRadius:5, maxBarThickness:50}]},
+    options:{maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,max:100,grid:baseGrid(),ticks:baseTicks()}, x:{grid:{display:false},ticks:baseTicks()}}}
+  });
+
+  charts.mix = new Chart(document.getElementById('chartMix'), {
+    type:'doughnut',
+    data:{labels:['Running','Idle','Breakdown','Maintenance','Offline'], datasets:[{data: statusCounts(filtered), backgroundColor:[cssVar('--green'),cssVar('--text-faint'),cssVar('--red'),cssVar('--amber'),'#4b5568'], borderWidth:0}]},
+    options:{maintainAspectRatio:false, cutout:'62%', plugins:{legend:{position:'bottom',labels:{color:cssVar('--text-dim'),boxWidth:10,padding:12}}}}
+  });
+
+  const fuelTypes = [...new Set(equipment.map(e=>e.type))];
+  const effVals = fuelTypes.map(t=> typeSpecs[t].fuel==='Electric' ? Math.round(3+seededRand(t.length)*3) : Math.round(10+seededRand(t.length)*18));
+  charts.fuelEff = new Chart(document.getElementById('chartFuelEff'), {
+    type:'bar',
+    data:{labels:fuelTypes, datasets:[{label:typeSpecs[fuelTypes[0]].fuel==='Electric'?'kWh/hr · L/hr (mixed)':'L/hr', data:effVals, backgroundColor:cssVar('--blue'), borderRadius:5, maxBarThickness:34}]},
+    options:{maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,grid:baseGrid(),ticks:baseTicks()}, x:{grid:{display:false},ticks:{...baseTicks(), autoSkip:false, maxRotation:20}}}}
+  });
+
+  const ownedCost = filtered.filter(e=>e.ownership==='Owned').reduce((s,e)=>s+e.rate*8,0);
+  const hiredCost = filtered.filter(e=>e.ownership==='Hired').reduce((s,e)=>s+e.rate*8,0);
+  charts.ownedHired = new Chart(document.getElementById('chartOwnedHired'), {
+    type:'doughnut',
+    data:{labels:['Owned','Hired'], datasets:[{data:[ownedCost||1,hiredCost||1], backgroundColor:[cssVar('--teal'),cssVar('--amber')], borderWidth:0}]},
+    options:{maintainAspectRatio:false, cutout:'62%', plugins:{legend:{position:'bottom',labels:{color:cssVar('--text-dim'),boxWidth:10,padding:12}}}}
+  });
+
+  buildRouteReplay(selectedId);
+}
+function statusCounts(list){
+  const s = {Running:0,Idle:0,Breakdown:0,Maintenance:0,Offline:0};
+  list.forEach(e=>s[e.status]++);
+  return [s.Running,s.Idle,s.Breakdown,s.Maintenance,s.Offline];
+}
+function buildRouteReplay(eqId){
+  if(charts.route) charts.route.destroy();
+  const eq = equipment.find(e=>e.id===eqId) || equipment[0];
+  const hours = Array.from({length:12},(_,i)=>`${6+i}:00`);
+  const seed = eqId.length*7 + dateMultiplier();
+  const data = hours.map((_,i)=> Math.round((14+22*Math.abs(Math.sin(i/2+seed)))*dateMultiplier()/2) );
+  document.getElementById('routeReplayLabel').textContent = eq.id+' · '+filters.date;
+  charts.route = new Chart(document.getElementById('chartRouteReplay'), {
+    type:'bar',
+    data:{labels:hours, datasets:[{label:eq.id+' movement intensity', data, backgroundColor:cssVar('--amber'), borderRadius:4, maxBarThickness:26}]},
+    options:{maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,grid:baseGrid(),ticks:baseTicks()}, x:{grid:{display:false},ticks:baseTicks()}}}
+  });
+}
+
+/* ===================== YARD MAP RENDER ===================== */
+function zoneFillOpacity(kind){ return kind==='restricted'?0.16:kind==='caution'?0.12:kind==='gate'?0.05:0.10; }
+const MAP_VB_W = 620, MAP_VB_H = 330;
+function yardSVG(id){
+  const zonesSVG = zones.map(z=>{
+    const pts = z.poly.map(p=>p.join(',')).join(' ');
+    const c = zoneColor(z.kind);
+    const cy = z.poly[0][1]+14;
+    const hatch = z.kind==='restricted' ? `<polygon points="${pts}" fill="url(#hatch-${id})" opacity=".5"/>` : '';
+    return `<polygon points="${pts}" fill="${c}" fill-opacity="${zoneFillOpacity(z.kind)}" stroke="${c}" stroke-width="1.3" stroke-dasharray="${z.kind==='restricted'?'0':'5 4'}"/>
+      ${hatch}
+      <text x="${z.poly[0][0]+8}" y="${cy}" fill="${c}" font-size="9.5" font-family="JetBrains Mono" font-weight="700">${z.name.toUpperCase()}</text>
+      <text x="${z.poly[0][0]+8}" y="${cy+12}" fill="${cssVar('--text-faint')}" font-size="8.5" font-family="JetBrains Mono" id="${id}-count-${z.name.replace(/[^A-Za-z]/g,'')}">0 units</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${MAP_VB_W} ${MAP_VB_H}" id="${id}" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <pattern id="grid-${id}" width="30" height="30" patternUnits="userSpaceOnUse">
+        <path d="M 30 0 L 0 0 0 30" fill="none" stroke="${cssVar('--border-soft')}" stroke-width="1"/>
+      </pattern>
+      <pattern id="hatch-${id}" width="8" height="8" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="0" x2="0" y2="8" stroke="${cssVar('--red')}" stroke-width="1.4"/>
+      </pattern>
+    </defs>
+    <rect width="${MAP_VB_W}" height="${MAP_VB_H}" fill="url(#grid-${id})"/>
+    ${zonesSVG}
+    <g id="${id}-marks"></g>
+  </svg>`;
+}
+function renderYardMaps(){
+  document.getElementById('yardMapMini').innerHTML = yardSVG('mapMini');
+  document.getElementById('yardMapFull').innerHTML = yardSVG('mapFull');
+  drawUnits();
+}
+function posOnPath(path, t){
+  const n = path.length;
+  const total = t % n;
+  const i = Math.floor(total);
+  const frac = total - i;
+  const a = path[i], b = path[(i+1)%n];
+  return [ a[0]+(b[0]-a[0])*frac, a[1]+(b[1]-a[1])*frac ];
+}
+function zoneBounds(zone){
+  const xs = zone.poly.map(p=>p[0]), ys = zone.poly.map(p=>p[1]);
+  return {xMin:Math.min(...xs), xMax:Math.max(...xs), yMin:Math.min(...ys), yMax:Math.max(...ys)};
+}
+// Equipment without an authored motion path get a deterministic parked spot, laid out on a
+// per-zone grid (not a hashed offset) so units never stack on each other or collide with the
+// zone name / count label — inside their home zone normally, or Maintenance Bay if currently
+// down for repair — so every asset appears on the map and zone occupancy counts add up right.
+function computeParkedPositions(list){
+  const positions = {};
+  const groups = {};
+  list.forEach(eq=>{
+    if(pathsById[eq.id]) return; // animated units are positioned separately
+    const inMaint = (eq.status==='Maintenance' || eq.status==='Breakdown') && eq.homeZone!=='Maintenance Bay';
+    const zoneName = inMaint ? 'Maintenance Bay' : eq.homeZone;
+    (groups[zoneName] = groups[zoneName] || []).push(eq);
+  });
+  Object.entries(groups).forEach(([zoneName, group])=>{
+    const zone = zones.find(z=>z.name===zoneName) || zones[0];
+    const b = zoneBounds(zone);
+    const left = b.xMin + 14, top = b.yMin + 40; // clears the two-line zone label
+    const colW = 92, rowH = 25;
+    const cols = Math.max(1, Math.floor((b.xMax - left - 8) / colW));
+    const maxRows = Math.max(1, Math.floor((b.yMax - top - 8) / rowH));
+    group.sort((a,c)=>a.id.localeCompare(c.id));
+    group.forEach((eq,i)=>{
+      const col = i % cols;
+      const row = Math.floor(i / cols) % maxRows;
+      positions[eq.id] = [left + col*colW, top + row*rowH];
+    });
+  });
+  return positions;
+}
+let mapT = 0;
+function drawUnits(){
+  const filteredIds = new Set(getFiltered().map(e=>e.id));
+  const zoneCounts = {};
+  zones.forEach(z=>zoneCounts[z.name]=0);
+  let activeBreaches = 0;
+  const parkedPositions = computeParkedPositions(equipment);
+
+  ['mapMini','mapFull'].forEach(mapId=>{
+    const g = document.getElementById(mapId+'-marks');
+    if(!g) return;
+    let html = '';
+    equipment.forEach(eq=>{
+      const path = pathsById[eq.id];
+      const [x,y] = path
+        ? (eq.status==='Running' ? posOnPath(path, mapT/9 + path.length*eq.id.length*0.13) : path[0])
+        : (parkedPositions[eq.id] || [40,40]);
+      const zone = zoneAt([x,y]);
+      if(zone) zoneCounts[zone.name] = (zoneCounts[zone.name]||0)+1;
+      const authorized = zone ? eq.authorizedZones.includes(zone.name) || zone.kind!=='restricted' : true;
+      const isBreach = zone && zone.kind==='restricted' && !authorized && eq.status==='Running';
+      if(isBreach && mapId==='mapFull') activeBreaches++;
+      violationState[eq.id] = isBreach;
+      const color = isBreach ? cssVar('--red') : statusColor(eq.status);
+      const dimmed = !filteredIds.has(eq.id);
+      const opacity = dimmed ? 0.22 : 1;
+      const nearEdge = x > MAP_VB_W - 70;
+      const labelX = nearEdge ? x-8 : x+8;
+      const anchor = nearEdge ? 'end' : 'start';
+      html += `<g style="cursor:pointer;opacity:${opacity}" onclick="selectFromMap('${eq.id}')">
+        ${isBreach?`<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="${cssVar('--red')}" stroke-width="1.6"><animate attributeName="r" values="8;15;8" dur="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0.1;0.9" dur="1.4s" repeatCount="indefinite"/></circle>`:''}
+        <circle cx="${x}" cy="${y}" r="8" fill="${color}" opacity=".22"/>
+        <circle cx="${x}" cy="${y}" r="4.4" fill="${color}"/>
+        <text x="${labelX}" y="${y+3}" text-anchor="${anchor}" font-size="8.6" font-family="JetBrains Mono" fill="${cssVar('--text')}">${eq.id}</text>
+      </g>`;
+    });
+    g.innerHTML = html;
+  });
+
+  zones.forEach(z=>{
+    const safeName = z.name.replace(/[^A-Za-z]/g,'');
+    ['mapMini','mapFull'].forEach(mapId=>{
+      const el = document.getElementById(mapId+'-count-'+safeName);
+      if(el) el.textContent = (zoneCounts[z.name]||0)+' units';
+    });
+  });
+
+  document.getElementById('breachBadge').textContent = activeBreaches+' active breach'+(activeBreaches!==1?'es':'');
+  document.getElementById('breachBadge').className = 'badge '+(activeBreaches>0?'red':'green');
+
+  // fire an alert once when a new breach starts
+  Object.entries(violationState).forEach(([id,v])=>{
+    if(v && !prevViolationState[id]){
+      const eq = equipment.find(e=>e.id===id);
+      const newAlert = {sev:'red', title:'Geofence breach: '+id, detail:eq.homeZone+' asset entered Restricted Zone', time:'just now', eq:id};
+      alertLog.unshift(newAlert);
+      alertLog = alertLog.slice(0,12);
+      renderAlerts();
+      showToast('Geofence breach', id+' entered the Restricted Zone without authorization');
+    }
+  });
+  prevViolationState = {...violationState};
+}
+let prevViolationState = {};
+
+function selectFromMap(id){
+  selectedId = id;
+  goView('tracking');
+  renderSelectedEquip();
+  buildRouteReplay(id);
+}
+
+/* ===================== ZONE FILTER PILLS ===================== */
+function renderZonePills(){
+  const el = document.getElementById('zoneFilterPills');
+  el.innerHTML = ['all',...zones.map(z=>z.name)].map(z=>`<div class="pill ${filters.zone===z?'active':''}" data-zone="${z}">${z==='all'?'All zones':z}</div>`).join('');
+  el.querySelectorAll('[data-zone]').forEach(p=>{
+    p.addEventListener('click', ()=>{ filters.zone = p.dataset.zone; renderZonePills(); renderEqList(); });
+  });
+}
+
+/* ===================== EQUIPMENT LIST (tracking page) ===================== */
+function renderEqList(){
+  let list = getFiltered();
+  if(filters.zone!=='all') list = list.filter(e=>e.homeZone===filters.zone);
+  document.getElementById('trackListCount').textContent = list.length+' shown';
+  document.getElementById('eqList').innerHTML = list.length ? list.map(e=>`
+    <div class="eq-row ${e.id===selectedId?'selected':''}" onclick="selectFromList('${e.id}')">
+      <div class="st-dot" style="background:${violationState[e.id]?cssVar('--red'):statusColor(e.status)}"></div>
+      <div class="meta"><b>${e.id}</b><span>${e.type} · ${e.homeZone}</span></div>
+      <div class="right"><span>${e.status}${violationState[e.id]?' · BREACH':''}</span><span>${e.speed} km/h</span></div>
+      <span class="link" style="margin-left:8px;" onclick="event.stopPropagation();openAssetModal('${e.id}')">Details</span>
+    </div>`).join('') : `<div class="empty-row">No equipment matches the current filters.</div>`;
+}
+function selectFromList(id){ selectedId=id; renderSelectedEquip(); buildRouteReplay(id); renderEqList(); }
+
+function renderSelectedEquip(){
+  const eq = equipment.find(e=>e.id===selectedId) || equipment[0];
+  const zone = eq.homeZone;
+  const breach = violationState[eq.id];
+  document.getElementById('selectedEquipBox').innerHTML = `
+    <div class="stat-mini"><span class="lbl">Asset ID</span><span class="val">${eq.id}</span></div>
+    <div class="stat-mini"><span class="lbl">Asset No.</span><span class="val mono">${eq.asset}</span></div>
+    <div class="stat-mini"><span class="lbl">Type</span><span class="val">${eq.type}</span></div>
+    <div class="stat-mini"><span class="lbl">Ownership</span><span class="val">${eq.ownership}</span></div>
+    <div class="stat-mini"><span class="lbl">Shift</span><span class="val">Shift ${eq.shift}</span></div>
+    <div class="stat-mini"><span class="lbl">Status</span><span class="val" style="color:${statusColor(eq.status)}">${eq.status}</span></div>
+    <div class="stat-mini"><span class="lbl">Speed</span><span class="val">${eq.speed} km/h</span></div>
+    <div class="stat-mini"><span class="lbl">Driver</span><span class="val">${eq.driver}</span></div>
+    <div class="stat-mini"><span class="lbl">Geofence Status</span><span class="val" style="color:${breach?'var(--red)':'var(--green)'}">${breach?'⚠ Restricted zone breach':'Inside authorized zone'}</span></div>
+    <button class="go-btn" style="width:100%;justify-content:center;margin-top:10px;" onclick="openAssetModal('${eq.id}')">View full profile</button>`;
+  document.getElementById('tripSummaryBox').innerHTML = `
+    <div class="stat-mini"><span class="lbl">Trips today</span><span class="val">${eq.trips}</span></div>
+    <div class="stat-mini"><span class="lbl">Distance</span><span class="val">${eq.distanceKm} km</span></div>
+    <div class="stat-mini"><span class="lbl">Idle Hours</span><span class="val">${eq.idleHrs} hrs</span></div>
+    <div class="stat-mini"><span class="lbl">Engine / Motor Hours</span><span class="val">${eq.hoursRun.toLocaleString('en-IN')} hrs</span></div>
+    <div class="stat-mini"><span class="lbl">${eq.fuelType==='Electric'?'Battery':'Fuel'} Level</span><span class="val">${eq.fuelLevel}%</span></div>`;
+}
+
+/* ===================== ALERTS ===================== */
+function sevColor(s){ return s==='red'?cssVar('--red'):s==='amber'?cssVar('--amber'):cssVar('--teal'); }
+function renderAlerts(){
+  const visible = getVisibleAlertLog();
+  document.getElementById('alertListCockpit').innerHTML = visible.length ? visible.slice(0,4).map(a=>`
+    <div class="alert-row"><div class="dot" style="background:${sevColor(a.sev)}"></div>
+      <div><b>${a.title}</b><span>${a.detail} · ${a.time}</span></div></div>`).join('') : `<div class="empty-row">No alerts for the current filter.</div>`;
+  document.getElementById('alertLogTable').innerHTML = visible.length ? `<table><thead><tr><th>Severity</th><th>Event</th><th>Detail</th><th>When</th></tr></thead><tbody>
+    ${visible.map(a=>`<tr class="${a.eq?'row-click':''}" ${a.eq?`onclick="openAssetModal('${a.eq}')"`:''}><td><span class="badge ${a.sev==='red'?'red':a.sev==='amber'?'amber':'teal'}">${a.sev.toUpperCase()}</span></td><td><strong>${a.title}</strong></td><td>${a.detail}</td><td>${a.time}</td></tr>`).join('')}
+  </tbody></table>` : `<div class="empty-row">No alerts for the current filter.</div>`;
+  document.getElementById('notifList').innerHTML = alertLog.length ? alertLog.map(a=>`
+    <div class="dropdown-item"><div class="sev-dot" style="background:${sevColor(a.sev)}"></div>
+      <div><b>${a.title}</b><span>${a.detail} · ${a.time}</span></div></div>`).join('') : `<div class="dropdown-item"><span>No active alerts.</span></div>`;
+  document.getElementById('notifDotFlag').style.display = alertLog.length ? 'block' : 'none';
+  document.getElementById('navSafetyBadge').textContent = visible.filter(a=>a.sev==='red').length;
+}
+
+/* ===================== SCORECARD / TOP-BOTTOM ===================== */
+function utilScore(eq){
+  const base = eq.status==='Running'?90: eq.status==='Idle'?55: eq.status==='Maintenance'?30:10;
+  return Math.min(99, Math.max(5, base + (eq.hoursRun%17) - 8));
+}
+function renderScorecard(){
+  const list = [...getFiltered()].sort((a,b)=>utilScore(b)-utilScore(a));
+  document.getElementById('scorecardTable').innerHTML = list.length ? `<table>
+    <thead><tr><th>Asset</th><th>Type</th><th>Shift</th><th>Status</th><th>Driver</th><th>Utilisation</th></tr></thead>
+    <tbody>${list.map(e=>{
+      const s = utilScore(e);
+      return `<tr class="row-click" onclick="openAssetModal('${e.id}')">
+        <td><strong>${e.id}</strong></td><td>${e.type}</td><td>Shift ${e.shift}</td>
+        <td><span style="color:${statusColor(e.status)}">${e.status}</span></td><td>${e.driver}</td>
+        <td class="mono">${s}%<span class="score-bar"><i style="width:${s}%"></i></span></td></tr>`;
+    }).join('')}</tbody></table>` : `<div class="empty-row">No equipment matches the current filters.</div>`;
+}
+function renderTopBottom(){
+  const sorted = [...getFiltered()].sort((a,b)=>utilScore(b)-utilScore(a));
+  const top = sorted.slice(0,3), bottom = sorted.slice(-3).reverse();
+  const rows = [...top.map(e=>({...e,label:'Top Performing'})), ...bottom.map(e=>({...e,label:'Needs Attention'}))];
+  document.getElementById('topBottomList').innerHTML = rows.length ? rows.map(e=>{
+    const s = utilScore(e);
+    return `<div class="stat-mini"><span class="lbl"><span class="badge ${e.label==='Top Performing'?'green':'red'}" style="margin-right:8px;">${e.label}</span>${e.id}</span>
+    <span class="val" style="color:${s>65?'var(--green)':'var(--red)'}">${s}%</span></div>`;
+  }).join('') : `<div class="empty-row">No equipment matches the current filters.</div>`;
+
+  const idle = [...getFiltered()].filter(e=>e.status!=='Running').sort((a,b)=>b.hoursRun%9-a.hoursRun%9).slice(0,5);
+  document.getElementById('idleLeaders').innerHTML = idle.length ? idle.map(e=>`
+    <div class="stat-mini"><span class="lbl">${e.id} · ${e.type}</span><span class="val" style="color:var(--amber)">${(1+(e.hoursRun%9)*0.4).toFixed(1)} hrs</span></div>`).join('')
+    : `<div class="empty-row">No idle assets in the current filter.</div>`;
+}
+
+/* ===================== CROSS-PLANT COMPARISON ===================== */
+let crossPlantSort = {key:'score', dir:-1};
+function plantMetrics(plant, idx){
+  const list = equipmentByPlant[plant.id];
+  const total = list.length;
+  const running = list.filter(e=>e.status==='Running').length;
+  const bd = list.filter(e=>e.status==='Breakdown').length;
+  const offline = list.filter(e=>e.status==='Offline').length;
+  const util = Math.round(running/total*100);
+  const avail = Math.round((total-bd-offline)/total*100);
+  // safety & cost score come from the BRD benchmarking figures for this plant (source of truth);
+  // utilisation/availability/cost-today are computed live from that plant's actual fleet mix.
+  const safety = plant.safety;
+  const costToday = Math.round(list.reduce((s,e)=> s + (e.status==='Running'? e.rate*8 : e.rate*1.5), 0));
+  const costScore = plant.cost;
+  const score = Math.round((util+avail+safety+costScore)/4);
+  return {plant, total, running, bd, util, avail, safety, costToday, costScore, score};
+}
+function getCrossPlantRows(){
+  return plantList.map((p,idx)=>{
+    const m = plantMetrics(p, idx);
+    return {Plant:p.name, Location:p.location, Utilisation:m.util, Availability:m.avail, Safety:m.safety, CostScore:m.costScore, OverallScore:m.score, FleetCostToday:m.costToday, FleetSize:m.total};
+  });
+}
+function renderCrossPlant(){
+  const rows = plantList.map((p,idx)=>plantMetrics(p, idx));
+  rows.sort((a,b)=>{
+    if(crossPlantSort.key==='plant') return crossPlantSort.dir * a.plant.name.localeCompare(b.plant.name);
+    return crossPlantSort.dir * ((a[crossPlantSort.key]>b[crossPlantSort.key])?1:-1);
+  });
+
+  const groupTotal = rows.reduce((s,r)=>s+r.total,0);
+  const groupRunning = rows.reduce((s,r)=>s+r.running,0);
+  const groupCost = rows.reduce((s,r)=>s+r.costToday,0);
+  document.getElementById('cp-total').textContent = groupTotal+' assets';
+  document.getElementById('cp-util').textContent = Math.round(groupRunning/groupTotal*100)+'%';
+  document.getElementById('cp-cost').textContent = inr(groupCost);
+
+  const sortHeader = (key,label) => `<th onclick="crossPlantSort.key='${key}';crossPlantSort.dir=crossPlantSort.key==='${key}'?-crossPlantSort.dir:-1;renderCrossPlant();">${label}</th>`;
+  document.getElementById('crossPlantTable').innerHTML = `<table>
+    <thead><tr>${sortHeader('plant','Plant')}${sortHeader('util','Util.')}${sortHeader('avail','Avail.')}${sortHeader('safety','Safety')}${sortHeader('costScore','Cost')}${sortHeader('score','Score')}</tr></thead>
+    <tbody>${rows.map(r=>`<tr class="row-click" onclick="switchPlant('${r.plant.id}')">
+      <td><strong>${r.plant.name}</strong><br><span style="font-size:10.5px;color:var(--text-faint)">${r.plant.location}</span></td>
+      <td class="mono">${r.util}</td><td class="mono">${r.avail}</td><td class="mono">${r.safety}</td><td class="mono">${r.costScore}</td>
+      <td class="mono" style="color:${r.score>=90?'var(--green)':r.score>=80?'var(--teal)':'var(--amber)'};font-weight:700;">${r.score}<span class="score-bar"><i style="width:${r.score}%"></i></span></td>
+    </tr>`).join('')}</tbody></table>`;
+
+  if(charts.crossPlant) charts.crossPlant.destroy();
+  if(charts.crossCost) charts.crossCost.destroy();
+  if(charts.crossRadar) charts.crossRadar.destroy();
+  const labels = plantList.map(p=>p.name.replace(' Plant',''));
+  charts.crossPlant = new Chart(document.getElementById('chartCrossPlant'), {
+    type:'bar',
+    data:{labels, datasets:[
+      {label:'Utilisation', data:plantList.map((p,i)=>plantMetrics(p,i).util), backgroundColor:cssVar('--amber'), borderRadius:4},
+      {label:'Availability', data:plantList.map((p,i)=>plantMetrics(p,i).avail), backgroundColor:cssVar('--teal'), borderRadius:4},
+      {label:'Safety', data:plantList.map((p,i)=>plantMetrics(p,i).safety), backgroundColor:cssVar('--blue'), borderRadius:4},
+    ]},
+    options:{maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{color:cssVar('--text-dim'),boxWidth:10,padding:12}}},
+      scales:{y:{beginAtZero:true,max:100,grid:baseGrid(),ticks:baseTicks()}, x:{grid:{display:false},ticks:baseTicks()}}}
+  });
+  charts.crossCost = new Chart(document.getElementById('chartCrossCost'), {
+    type:'bar',
+    data:{labels, datasets:[{label:'Fleet cost today (₹)', data:plantList.map((p,i)=>plantMetrics(p,i).costToday), backgroundColor:cssVar('--purple'), borderRadius:5, maxBarThickness:40}]},
+    options:{maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,grid:baseGrid(),ticks:baseTicks()}, x:{grid:{display:false},ticks:baseTicks()}}}
+  });
+  const radarPlants = plantList.slice(0,3);
+  charts.crossRadar = new Chart(document.getElementById('chartCrossRadar'), {
+    type:'radar',
+    data:{labels:['Utilisation','Availability','Safety','Cost Score'],
+      datasets: radarPlants.map((p,i)=>{ const m=plantMetrics(p,i); return {
+        label:p.name, data:[m.util,m.avail,m.safety,m.costScore],
+        backgroundColor:['rgba(245,166,35,.15)','rgba(52,216,198,.15)','rgba(91,155,255,.15)'][i],
+        borderColor:[cssVar('--amber'),cssVar('--teal'),cssVar('--blue')][i], pointRadius:2 };})},
+    options:{maintainAspectRatio:false, plugins:{legend:{labels:{color:cssVar('--text-dim')}}},
+      scales:{r:{angleLines:{color:cssVar('--border-soft')}, grid:{color:cssVar('--border-soft')}, pointLabels:{color:cssVar('--text-dim')}, ticks:{display:false}, suggestedMin:60, suggestedMax:100}}}
+  });
+}
+
+/* ===================== SAFETY HEATMAP (zone x shift matrix, driven by live equipment data) ===================== */
+function heatColor(v){
+  if(v>=80) return {bg:'#dc2626', text:'#fff'};
+  if(v>=60) return {bg:'#f97316', text:'#fff'};
+  if(v>=40) return {bg:'#eab308', text:'#241c00'};
+  if(v>=20) return {bg:'#84cc16', text:'#152400'};
+  return {bg:'#16a34a', text:'#fff'};
+}
+function heatLabel(v){ return v>=80?'Critical':v>=60?'High':v>=40?'Elevated':v>=20?'Guarded':'Low'; }
+function computeHeatValue(zone, shift){
+  const base = zone.kind==='restricted'?50:zone.kind==='caution'?32:zone.kind==='gate'?22:18;
+  const inZoneShift = equipment.filter(e=>e.homeZone===zone.name && e.shift===shift);
+  const bad = inZoneShift.filter(e=>e.status==='Breakdown'||e.status==='Maintenance').length;
+  const breachHere = Object.entries(violationState).some(([id,v])=> v && equipment.find(e=>e.id===id && e.shift===shift && zone.kind==='restricted'));
+  let val = base + bad*15 + (shift==='C'?6:0) + (breachHere?18:0);
+  return Math.max(3, Math.min(98, Math.round(val)));
+}
+function renderSafetyHeat(){
+  const shifts = ['A','B','C'];
+  let cells = `<div></div>` + shifts.map(s=>`<div class="hm-col-head">Shift ${s}</div>`).join('');
+  let worst = {v:-1, zone:null, shift:null};
+  zones.forEach(z=>{
+    cells += `<div class="hm-row-head">${z.name}</div>`;
+    shifts.forEach(s=>{
+      const v = computeHeatValue(z,s);
+      if(v>worst.v) worst = {v, zone:z.name, shift:s};
+      const {bg,text} = heatColor(v);
+      cells += `<div class="hm-cell" style="background:${bg};color:${text}" title="${z.name} · Shift ${s} · ${heatLabel(v)} (${v})"
+        onclick="filters.zone='${z.name}';goView('tracking');renderZonePills();renderEqList();">${v}<small>${heatLabel(v)}</small></div>`;
+    });
+  });
+  document.getElementById('safetyHeat').innerHTML = `<div class="heatmap-grid">${cells}</div>`;
+
+  const avg = Math.round(zones.reduce((s,z)=>s+shifts.reduce((s2,sh)=>s2+computeHeatValue(z,sh),0),0) / (zones.length*shifts.length));
+  document.getElementById('heatInsights').innerHTML = `
+    <div class="stat-mini"><span class="lbl">Highest risk cell</span><span class="val" style="color:var(--red)">${worst.zone} · Shift ${worst.shift}</span></div>
+    <div class="stat-mini"><span class="lbl">Peak risk score</span><span class="val">${worst.v} / 100</span></div>
+    <div class="stat-mini"><span class="lbl">Fleet-wide average risk</span><span class="val">${avg} / 100</span></div>
+    <div class="stat-mini"><span class="lbl">Active geofence breaches</span><span class="val" style="color:${Object.values(violationState).filter(Boolean).length?'var(--red)':'var(--green)'}">${Object.values(violationState).filter(Boolean).length}</span></div>
+    <div class="note-callout mt" style="margin-top:10px;">Risk score blends zone type (Restricted &amp; Fuel Yard start higher), current breakdown/maintenance count in that zone &amp; shift, night-shift (C) loading, and any live geofence breach. Click any cell to jump to Live Tracking filtered to that zone.</div>`;
+}
+
+/* ===================== COMPLIANCE TABLE ===================== */
+function renderCompliance(){
+  const rows = [
+    {item:'Insurance expiry', assets:['FL-D-103','HYD-402'], due:'7 days', sev:'amber'},
+    {item:'Fitness renewal', assets:['RT-304','TT-502'], due:'15 days', sev:'teal'},
+    {item:'PUC due', assets:['FL-E-204','PT-603','TT-501','RT-301'], due:'30 days', sev:'green'},
+    {item:'AMC overdue', assets:['HYD-402'], due:'Now', sev:'red'},
+  ];
+  document.getElementById('complianceTable').innerHTML = `<thead><tr><th>Item</th><th>Assets</th><th>Due In</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><td>${r.item}</td><td>${r.assets.map(a=>`<span class="link" onclick="openAssetModal('${a}')">${a}</span>`).join(', ')}</td><td><span class="badge ${r.sev}">${r.due}</span></td></tr>`).join('')}</tbody>`;
+}
+
+/* ===================== SERVICE DUE ===================== */
+function renderServiceDue(){
+  const list = [...getFiltered()].filter(e=>e.nextServiceIn<=100).sort((a,b)=>a.nextServiceIn-b.nextServiceIn);
+  document.getElementById('serviceDueTable').innerHTML = list.length ? `<table>
+    <thead><tr><th>Asset</th><th>Type</th><th>Last Service</th><th>Due In</th></tr></thead>
+    <tbody>${list.map(e=>`<tr class="row-click" onclick="openAssetModal('${e.id}')"><td><strong>${e.id}</strong></td><td>${e.type}</td><td class="mono">${e.lastService}</td>
+      <td><span class="badge ${e.nextServiceIn<40?'red':'amber'}">${e.nextServiceIn} hrs</span></td></tr>`).join('')}</tbody></table>`
+    : `<div class="empty-row">No assets due for service within 100 hrs in the current filter.</div>`;
+  document.getElementById('f-duesoon').textContent = list.length;
+}
+
+/* ===================== KPI COMPUTATION ===================== */
+function renderKPIs(){
+  const list = getFiltered();
+  const total = list.length || 1;
+  const running = list.filter(e=>e.status==='Running').length;
+  const bd = list.filter(e=>e.status==='Breakdown').length;
+  const maint = list.filter(e=>e.status==='Maintenance').length;
+  const offline = list.filter(e=>e.status==='Offline').length;
+  const avail = Math.round((total-bd-offline)/total*100);
+  const util = Math.round(running/total*100);
+  const owned = list.filter(e=>e.ownership==='Owned').length;
+  const hired = list.filter(e=>e.ownership==='Hired').length;
+  const fuelLitres = list.filter(e=>e.fuelType!=='Electric' && e.status==='Running').length * (7.5*dateMultiplier());
+  const violations = Object.values(violationState).filter(Boolean).length;
+  const costToday = list.reduce((s,e)=> s + (e.status==='Running'? e.rate*8 : e.rate*1.5), 0) * (dateMultiplier()/4.2);
+
+  document.getElementById('k-util').textContent = list.length? util+'%' : '—';
+  document.getElementById('k-avail').textContent = list.length? avail+'%' : '—';
+  document.getElementById('k-running').textContent = running;
+  document.getElementById('k-running-sub').textContent = running+' of '+total+' filtered';
+  document.getElementById('k-bd').textContent = bd;
+  document.getElementById('k-fuel').textContent = fuelLitres.toFixed(1)+' L';
+  document.getElementById('k-viol').textContent = violations;
+  document.getElementById('k-costtoday').textContent = inr(Math.round(costToday));
+  document.getElementById('k-owned').textContent = owned+' / '+total;
+  document.getElementById('k-hired').textContent = hired+' / '+total;
+
+  document.getElementById('s-speed').textContent = String(4+bd).padStart(2,'0');
+  document.getElementById('s-geo').textContent = String(violations).padStart(2,'0');
+  document.getElementById('s-maint').textContent = String(maint+2).padStart(2,'0');
+
+  document.getElementById('f-total').textContent = inr(Math.round(costToday));
+  const avgRate = list.length ? Math.round(list.reduce((s,e)=>s+e.rate,0)/list.length) : 0;
+  document.getElementById('f-cph').textContent = inr(avgRate);
+  document.getElementById('f-fuelcost').textContent = inr(Math.round(fuelLitres*92));
+  const hireCost = list.filter(e=>e.ownership==='Hired').reduce((s,e)=>s+e.rate*8,0)*(dateMultiplier()/4.2);
+  document.getElementById('f-hire').textContent = inr(Math.round(hireCost));
+  document.getElementById('f-bd').textContent = bd;
+  document.getElementById('f-bd2').textContent = bd;
+
+  document.getElementById('filterCount').textContent = total+' of '+equipment.length+' assets';
+
+  const statusList = [
+    ['Running', running, 'var(--green)'],['Idle', list.filter(e=>e.status==='Idle').length, 'var(--text-faint)'],
+    ['Breakdown', bd, 'var(--red)'],['Maintenance', maint, 'var(--amber)'],['Offline', offline, 'var(--text-dim)']
+  ];
+  document.getElementById('statusStatList').innerHTML = statusList.map(([l,v,c])=>`<div class="stat-mini"><span class="lbl">${l}</span><span class="val" style="color:${c}">${String(v).padStart(2,'0')}</span></div>`).join('');
+}
+
+/* ===================== ADMIN ===================== */
+function renderAdmin(){
+  const modules = ['Plant Cockpit','Live Tracking Map','Safety & Compliance','Cost & Reports','Manual Entry / Audit','Export & Reports'];
+  const access = { 'Plant Head':[1,1,1,1,1,1], 'Fleet Manager':[1,1,1,1,1,1], 'Safety Officer':[1,1,1,0,1,0] };
+  document.getElementById('accessMatrix').innerHTML = modules.map((m,i)=>`
+    <tr><td><strong>${m}</strong></td>
+    ${Object.keys(access).map(r=>`<td>${access[r][i]?'<span class="badge green">✓ Access</span>':'<span class="badge red">No access</span>'}</td>`).join('')}
+    </tr>`).join('');
+  const trail = [
+    {t:'09:14',u:'Ramesh Patel',a:'Manual downtime entry',r:'HYD-402'},
+    {t:'08:52',u:'Kiran Rathod',a:'Alert acknowledged',r:'FL-D-105 breach'},
+    {t:'08:20',u:'System',a:'Auto MIS generated',r:'Daily report · 4 recipients'},
+    {t:'Yesterday',u:'Sanjay Rana',a:'Compliance doc uploaded',r:'PUC · 4 vehicles'},
+  ];
+  document.getElementById('auditTrail').innerHTML = trail.map(x=>`<tr><td class="mono">${x.t}</td><td>${x.u}</td><td>${x.a}</td><td>${x.r}</td></tr>`).join('');
+}
+
+/* ===================== REPORTS & MIS ===================== */
+let reportPeriod = 'daily';
+const reportSchedule = {
+  daily:'Next daily MIS auto-generates at 07:00 IST and emails to the recipients below.',
+  weekly:'Weekly MIS compiles every Monday 08:00 IST, covering trend deltas vs the prior week.',
+  monthly:'Monthly MIS bundles the full utilisation, cost and compliance scorecard, sent on the 1st working day.',
+};
+const reportRecipients = [
+  {name:'Dipak Khade', role:'Plant Head', channel:'Email + Mobile'},
+  {name:'Ramesh Patel', role:'Fleet Manager', channel:'Email'},
+  {name:'Sanjay Rana', role:'Safety Officer', channel:'Email + Mobile'},
+  {name:'MD / CDIO Office', role:'Management', channel:'Email'},
+];
+document.querySelectorAll('#reportPeriodPills [data-period]').forEach(p=>{
+  p.addEventListener('click', ()=>{
+    document.querySelectorAll('#reportPeriodPills [data-period]').forEach(x=>x.classList.remove('active'));
+    p.classList.add('active');
+    reportPeriod = p.dataset.period;
+    renderReportPreview();
+  });
+});
+function renderReportPreview(){
+  document.getElementById('reportScheduleNote').textContent = reportSchedule[reportPeriod];
+  document.getElementById('recipientList').innerHTML = reportRecipients.map(r=>`
+    <div class="stat-mini"><span class="lbl">${r.name} <span style="color:var(--text-faint)">· ${r.role}</span></span><span class="val" style="font-size:11px;">${r.channel}</span></div>`).join('');
+  const summary = [filters.type,filters.own,filters.shift,filters.status].filter(v=>v!=='all').join(' · ') || 'all equipment types, ownership, shifts & statuses';
+  document.getElementById('reportFilterSummary').textContent = summary;
+
+  const list = getFiltered();
+  const total = list.length || 1;
+  const running = list.filter(e=>e.status==='Running').length;
+  const bd = list.filter(e=>e.status==='Breakdown').length;
+  const maint = list.filter(e=>e.status==='Maintenance').length;
+  const offline = list.filter(e=>e.status==='Offline').length;
+  const util = Math.round(running/total*100);
+  const avail = Math.round((total-bd-offline)/total*100);
+  const costTotal = list.reduce((s,e)=> s + (e.status==='Running'? e.rate*8 : e.rate*1.5), 0) * (dateMultiplier()/4.2);
+  const breaches = Object.values(violationState).filter(Boolean).length;
+  const serviceDue = list.filter(e=>e.nextServiceIn<=100).sort((a,b)=>a.nextServiceIn-b.nextServiceIn);
+  const now = new Date();
+
+  document.getElementById('reportMeta').textContent = reportPeriod.charAt(0).toUpperCase()+reportPeriod.slice(1)+' · generated '+now.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+
+  const body = `
+    <div class="pr-kpis">
+      <div class="pr-kpi"><span>Utilisation</span><b>${util}%</b></div>
+      <div class="pr-kpi"><span>Availability</span><b>${avail}%</b></div>
+      <div class="pr-kpi"><span>Running</span><b>${running} / ${total}</b></div>
+      <div class="pr-kpi"><span>Breakdowns</span><b style="color:var(--red)">${bd}</b></div>
+      <div class="pr-kpi"><span>Fleet Cost</span><b>${inr(Math.round(costTotal))}</b></div>
+    </div>
+    <div class="pr-section-title">Fleet status breakdown</div>
+    <table><thead><tr><th>Status</th><th>Count</th><th>% of fleet</th></tr></thead><tbody>
+      ${[['Running',running],['Idle',list.filter(e=>e.status==='Idle').length],['Breakdown',bd],['Maintenance',maint],['Offline',offline]]
+        .map(([l,v])=>`<tr><td>${l}</td><td class="mono">${v}</td><td class="mono">${Math.round(v/total*100)}%</td></tr>`).join('')}
+    </tbody></table>
+    <div class="pr-section-title">Open issues (${breaches} geofence breach${breaches!==1?'es':''}, ${serviceDue.length} due for service)</div>
+    <table><thead><tr><th>Asset</th><th>Type</th><th>Issue</th><th>Detail</th></tr></thead><tbody>
+      ${serviceDue.slice(0,8).map(e=>`<tr><td><strong>${e.id}</strong></td><td>${e.type}</td><td><span class="badge ${e.nextServiceIn<40?'red':'amber'}">Service due</span></td><td>${e.nextServiceIn} hrs remaining</td></tr>`).join('')}
+      ${getVisibleAlertLog().slice(0,6).map(a=>`<tr><td><strong>${a.eq||'—'}</strong></td><td>—</td><td><span class="badge ${a.sev==='red'?'red':a.sev==='amber'?'amber':'teal'}">${a.title}</span></td><td>${a.detail}</td></tr>`).join('')}
+    </tbody></table>
+    <div class="pr-section-title">Full asset list (${list.length} of ${equipment.length})</div>
+    <table><thead><tr><th>Asset</th><th>Type</th><th>Ownership</th><th>Shift</th><th>Status</th><th>Driver</th><th>Hours</th><th>Cost/hr</th></tr></thead><tbody>
+      ${list.map(e=>`<tr><td><strong>${e.id}</strong></td><td>${e.type}</td><td>${e.ownership}</td><td>Shift ${e.shift}</td><td>${e.status}</td><td>${e.driver}</td><td class="mono">${e.hoursRun.toLocaleString('en-IN')}</td><td class="mono">${inr(e.rate)}</td></tr>`).join('')}
+    </tbody></table>`;
+  document.getElementById('reportPreviewBody').innerHTML = body;
+}
+function printReport(){
+  renderReportPreview();
+  const now = new Date();
+  const periodLabel = reportPeriod.charAt(0).toUpperCase()+reportPeriod.slice(1);
+  document.getElementById('printReport').innerHTML = `
+    <div class="pr-head">
+      <h1>${currentPlant().name} — MHE Fleet ${periodLabel} MIS Report</h1>
+      <p>Generated ${now.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})} · ${currentPlant().location} · Asset group MHE-${currentPlant().code}-01</p>
+    </div>
+    ${document.getElementById('reportPreviewBody').innerHTML}`;
+  showToast('Report ready', 'Opening print dialog — choose "Save as PDF" as the destination');
+  setTimeout(()=>window.print(), 250);
+}
+
+/* ===================== MODAL / EXPORT / TOAST ===================== */
+function closeModal(){ document.getElementById('modalBg').classList.remove('open'); }
+document.getElementById('modalBg').addEventListener('click', e=>{ if(e.target.id==='modalBg') closeModal(); });
+
+function fmtDate(d){ return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}); }
+function maintenanceHistory(eq){
+  const notes = ['Scheduled service completed','Filter & fluid change','Tyre / track inspection','Brake system check','Battery / fuel system check'];
+  return [0,45,95].map((backDays,i)=>{
+    const d = new Date(eq.lastServiceDate); d.setDate(d.getDate()-backDays);
+    return {date: fmtDate(d), note: notes[(eq.id.length+i)%notes.length], hrs: Math.max(0, eq.hoursRun - backDays*8)};
+  });
+}
+function openAssetModal(id){
+  const eq = equipment.find(e=>e.id===id);
+  if(!eq){ return; }
+  const breach = violationState[eq.id];
+  const related = alertLog.filter(a=>a.eq===eq.id);
+  const s = utilScore(eq);
+  const costToday = Math.round(eq.status==='Running' ? eq.rate*8 : eq.rate*1.5);
+  document.getElementById('modalTitle').textContent = eq.id + ' — ' + eq.type;
+  document.getElementById('modalBody').innerHTML = `
+    <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">
+      <span class="badge ${eq.status==='Running'?'green':eq.status==='Breakdown'?'red':eq.status==='Maintenance'?'amber':'blue'}">${eq.status}</span>
+      <span class="badge blue">${eq.ownership}</span>
+      <span class="badge teal">Shift ${eq.shift}</span>
+      <span class="badge purple">${eq.homeZone}</span>
+      ${breach?'<span class="badge red">⚠ Geofence breach active</span>':''}
+    </div>
+    <div class="stat-mini"><span class="lbl">Asset No.</span><span class="val mono">${eq.asset}</span></div>
+    <div class="stat-mini"><span class="lbl">Driver</span><span class="val">${eq.driver}</span></div>
+    <div class="stat-mini"><span class="lbl">Speed</span><span class="val">${eq.speed} km/h</span></div>
+    <div class="stat-mini"><span class="lbl">${eq.fuelType==='Electric'?'Battery':'Fuel'} Level (${eq.fuelType})</span><span class="val">${eq.fuelLevel}%<span class="fuel-bar"><i style="width:${eq.fuelLevel}%;background:${eq.fuelLevel<25?'var(--red)':eq.fuelLevel<50?'var(--amber)':'var(--green)'}"></i></span></span></div>
+    <div class="stat-mini"><span class="lbl">Engine / Motor Hours</span><span class="val">${eq.hoursRun.toLocaleString('en-IN')} hrs</span></div>
+    <div class="stat-mini"><span class="lbl">Utilisation Score</span><span class="val" style="color:${s>65?'var(--green)':'var(--red)'}">${s}%</span></div>
+    <div class="stat-mini"><span class="lbl">Trips / Distance / Idle (today)</span><span class="val">${eq.trips} · ${eq.distanceKm}km · ${eq.idleHrs}h</span></div>
+    <div class="stat-mini"><span class="lbl">Cost / Hour</span><span class="val">${inr(eq.rate)}</span></div>
+    <div class="stat-mini"><span class="lbl">Estimated Cost Today</span><span class="val">${inr(costToday)}</span></div>
+    <div class="stat-mini"><span class="lbl">Next Service Due</span><span class="val" style="color:${eq.nextServiceIn<40?'var(--red)':'var(--amber)'}">${eq.nextServiceIn} hrs</span></div>
+
+    <h4 style="margin:16px 0 6px;font-size:10.5px;text-transform:uppercase;color:var(--text-faint);letter-spacing:.6px;">Maintenance history</h4>
+    <table><thead><tr><th>Date</th><th>Work done</th><th>Hours</th></tr></thead><tbody>
+      ${maintenanceHistory(eq).map(m=>`<tr><td class="mono">${m.date}</td><td>${m.note}</td><td class="mono">${m.hrs.toLocaleString('en-IN')}</td></tr>`).join('')}
+    </tbody></table>
+
+    <h4 style="margin:16px 0 6px;font-size:10.5px;text-transform:uppercase;color:var(--text-faint);letter-spacing:.6px;">Related alerts (${related.length})</h4>
+    ${related.length ? `<table><tbody>${related.map(a=>`<tr><td><span class="badge ${a.sev==='red'?'red':a.sev==='amber'?'amber':'teal'}">${a.sev.toUpperCase()}</span></td><td>${a.title}</td><td>${a.time}</td></tr>`).join('')}</tbody></table>`
+      : `<div class="note-callout">No alerts logged for this asset in the current log.</div>`}
+
+    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+      <button class="go-btn" onclick="closeModal();selectFromMap('${eq.id}');">Locate on map</button>
+      <button class="reset-btn" onclick="exportAssetCSV('${eq.id}')">Export asset CSV</button>
+    </div>`;
+  document.getElementById('modalBg').classList.add('open');
+}
+function exportAssetCSV(id){
+  const eq = equipment.find(e=>e.id===id);
+  if(eq) exportCSV([eq], id+'_detail');
+}
+function exportCSV(rows, filename){
+  if(!rows || !rows.length){ showToast('Export','No data to export for the current filter.'); return; }
+  const keys = Object.keys(rows[0]).filter(k=>typeof rows[0][k] !== 'object');
+  const csv = [keys.join(',')].concat(rows.map(r=>keys.map(k=>('"'+String(r[k]).replace(/"/g,'""')+'"')).join(','))).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename+'.csv';
+  a.click();
+  showToast('Export ready', filename+'.csv downloaded ('+rows.length+' rows)');
+}
+function downloadReport(){ exportCSV(equipment, currentPlant().code.toLowerCase()+'_fleet_master'); }
+let toastTimer;
+function showToast(title, body){
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastBody').textContent = body;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 3800);
+}
+
+/* ===================== NOTIF DROPDOWN / SEARCH / ROLE ===================== */
+document.getElementById('notifBtn').addEventListener('click', (e)=>{ e.stopPropagation(); document.getElementById('notifDrop').classList.toggle('open'); });
+document.addEventListener('click', ()=> document.getElementById('notifDrop').classList.remove('open'));
+document.getElementById('globalSearch').addEventListener('keydown', function(e){
+  if(e.key==='Enter'){
+    const q = this.value.trim().toUpperCase();
+    const eq = equipment.find(x=>x.id.includes(q) || x.driver.toUpperCase().includes(q));
+    if(eq){ selectFromMap(eq.id); showToast('Found asset', eq.id+' · '+eq.driver); }
+    else showToast('No match', 'Try an asset ID like FL-D-105 or a driver name.');
+  }
+});
+document.getElementById('roleSelect').addEventListener('change', function(){
+  const map = {head:'cockpit', fleet:'tracking', safety:'safety'};
+  showToast('View switched', this.options[this.selectedIndex].text+' applied');
+  goView(map[this.value] || 'cockpit');
+});
+
+/* ===================== LIVE TICK ===================== */
+function tickLive(){
+  mapT += 1;
+  drawUnits();
+  renderKPIs();
+  renderSafetyHeat();
+}
+setInterval(tickLive, 2200);
+function tickClock(){
+  document.getElementById('clock').textContent = new Date().toLocaleString('en-IN', {hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'short',year:'numeric'});
+}
+setInterval(tickClock, 1000); tickClock();
+const demoEvents = [
+  ['Speed alert','TT-501 crossed 30 km/h in the gate lane'],
+  ['Idle alert','RT-304 idle for over 2 hours in Warehouse A'],
+  ['Maintenance flag','FL-D-106 crossed scheduled service hours'],
+];
+setInterval(()=>{
+  const ev = demoEvents[Math.floor(Math.random()*demoEvents.length)];
+  showToast(ev[0], ev[1]);
+}, 30000);
+
+/* ===================== RENDER ALL ===================== */
+function renderAll(){
+  renderYardMaps();
+  renderAlerts();
+  renderKPIs();
+  renderScorecard();
+  renderTopBottom();
+  renderSafetyHeat();
+  renderCompliance();
+  renderServiceDue();
+  renderZonePills();
+  renderEqList();
+  renderSelectedEquip();
+  renderReportPreview();
+  buildCharts();
+  renderCrossPlant();
+}
+
+/* ===================== PLANT SWITCHING ===================== */
+function updatePlantChrome(){
+  const p = currentPlant();
+  document.title = p.name+' — MHE Fleet Command Centre';
+  document.getElementById('plantMeta').textContent = p.location+' · Asset group: MHE-'+p.code+'-01';
+  document.getElementById('footerPlantLabel').textContent = p.name+' — MHE Tracking Management Dashboard · interactive vendor demo, sample data only';
+  const activeView = document.querySelector('.nav-item.active');
+  goView(activeView ? activeView.dataset.view : 'cockpit');
+}
+function switchPlant(id){
+  if(id===currentPlantId){ goView('cockpit'); return; }
+  currentPlantId = id;
+  equipment = equipmentByPlant[id];
+  alertLog = alertLogByPlant[id];
+  violationState = {}; prevViolationState = {};
+  const firstRunning = equipment.find(e=>e.status==='Running');
+  selectedId = firstRunning ? firstRunning.id : equipment[0].id;
+  document.getElementById('plantSelect').value = id;
+  updatePlantChrome();
+  showToast('Plant switched', 'Now viewing '+currentPlant().name);
+  renderAll();
+}
+document.getElementById('plantSelect').innerHTML = plantList.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+document.getElementById('plantSelect').value = currentPlantId;
+document.getElementById('plantSelect').addEventListener('change', function(){ switchPlant(this.value); });
+
+function init(){
+  updatePlantChrome();
+  renderAdmin();
+  renderAll();
+}
+init();
+</script>
+
+</body>
+</html>
